@@ -108,7 +108,8 @@ async function save() {
   review({ pin: 'PIN ไม่ถูกต้อง ใส่ใหม่แล้วกดบันทึกอีกครั้ง', locked: 'ใส่ PIN ผิดหลายครั้ง รอ 10 นาที', network: 'ยืนยันไม่ได้ว่าบันทึกแล้วหรือยัง ดูในโฟลเดอร์ใบงานก่อนกดซ้ำ' }[res.error] || 'บันทึกไม่สำเร็จ ลองอีกครั้ง');
 }
 
-function greet(mine) {
+function greet(mine, view) {
+  document.body.dataset.view = view; // รับสายแล้วค่อยขึ้นวิดีโอ
   draftId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   dialing = false;
   show('speaking', 'น้องพริกรับสายแล้ว');
@@ -122,7 +123,6 @@ async function start(view) {
   if ((AI && !AGENT_ID) || !SCRIPT_URL) { note.textContent = 'ยังตั้งค่าไม่ครบ ดูคู่มือติดตั้ง'; return; }
   if (!getPin()) { note.textContent = 'ใส่ PIN ก่อนโทรครับ'; pinBox.focus(); return; }
   note.textContent = '';
-  document.body.dataset.view = view;
   show('connecting', 'กำลังโทร…');
   dialing = true;
   const mine = ++attempt;
@@ -133,7 +133,7 @@ async function start(view) {
     ended({ pin: 'PIN ไม่ถูกต้อง ใส่ใหม่ครับ', locked: 'ใส่ PIN ผิดหลายครั้ง รอ 10 นาที' }[pinCheck.error] || 'ติดต่อที่เก็บใบงานไม่ได้ ลองใหม่');
     return;
   }
-  if (!AI) { greet(mine); return; }
+  if (!AI) { greet(mine, view); return; }
   const callId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // คำทักอาจเริ่มพูดก่อน startSession คืนค่า จึงจำสถานะล่าสุดไว้ ไม่เขียนทับ
   let talking = 'listening';
@@ -160,6 +160,7 @@ async function start(view) {
     return;
   }
   const began = Date.now();
+  document.body.dataset.view = view; // รับสายแล้วค่อยขึ้นวิดีโอ
   show(talking, 'กำลังคุย 0:00');
   timers.push(setInterval(() => {
     const ms = Date.now() - began;
