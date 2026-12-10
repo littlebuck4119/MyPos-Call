@@ -2,6 +2,7 @@ import { AGENT_ID, SCRIPT_URL } from './config.js';
 import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js';
 import { makeTitle, createDictation, speak } from './free.js';
 import { presence } from './schedule.js';
+import { readMemory, writeMemory, remember } from './memory.js';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -16,6 +17,8 @@ const $ = id => document.getElementById(id);
 const status = $('status'), note = $('note'), pinBox = $('pin'), button = $('call');
 const videoButton = $('video'), leave = $('leave');
 const box = $('command'), more = $('more'), cancel = $('cancel');
+const memo = $('memo'), memoText = $('memoText');
+const showMemory = () => { memoText.value = readMemory(); };
 
 let memoryPin = '';
 const getPin = () => { try { return localStorage.getItem('pin') || memoryPin; } catch { return memoryPin; } };
@@ -58,6 +61,7 @@ async function saveTool(callId, { title, command }) {
   note.textContent = 'กำลังจดใบงาน…';
   const res = await saveOrder({ url: SCRIPT_URL, pin: getPin(), requestId: requestIdFor(callId, title, command), title, command });
   if (res.error === 'pin') setPin('');
+  if (res.ok) { remember(`ฝากงาน: ${title}`); showMemory(); } // จดเอง ไม่ใช้โทเคน
   note.textContent = res.ok ? `✅ จดแล้ว: ${res.fileName}` : `⚠️ ${messageFor(res)}`;
   return messageFor(res);
 }
@@ -106,6 +110,7 @@ async function save() {
   const res = await saveOrder({ url: SCRIPT_URL, pin: getPin(), requestId: requestIdFor(draftId, title, command), title, command });
   if (mine !== attempt) return;
   button.disabled = false;
+  if (res.ok) { remember(`ฝากงาน: ${title}`); showMemory(); }
   if (res.ok) { ended(`✅ จดแล้ว: ${res.fileName}`); speak(synth, window.SpeechSynthesisUtterance, 'จดแล้วค่ะ', () => {}); return; }
   if (res.error === 'pin') { setPin(''); askPin(); }
   review({ pin: 'PIN ไม่ถูกต้อง ใส่ใหม่แล้วกดบันทึกอีกครั้ง', locked: 'ใส่ PIN ผิดหลายครั้ง รอ 10 นาที', network: 'ยืนยันไม่ได้ว่าบันทึกแล้วหรือยัง ดูในโฟลเดอร์ใบงานก่อนกดซ้ำ' }[res.error] || 'บันทึกไม่สำเร็จ ลองอีกครั้ง');
@@ -156,9 +161,12 @@ async function start(view) {
     if (mine !== attempt) return;
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: now.activity },
+      dynamicVariables: { prik_now: now.when, prik_activity: now.activity, prik_memory: readMemory() || 'ยังไม่มี' },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
-      clientTools: { save_order: params => saveTool(callId, params) },
+      clientTools: {
+        save_order: params => saveTool(callId, params),
+        remember: ({ note: fact }) => { remember(fact); showMemory(); },
+      },
       onModeChange: ({ mode }) => {
         talking = mode === 'speaking' ? 'speaking' : 'listening';
         if (mine === attempt) document.body.dataset.state = talking;
@@ -215,3 +223,6 @@ $('form').addEventListener('submit', async event => {
 });
 
 askPin();
+showMemory();
+memo.addEventListener('toggle', showMemory);
+memoText.addEventListener('change', () => { writeMemory(memoText.value); showMemory(); });
