@@ -135,6 +135,8 @@ async function start(view) {
   }
   if (!AI) { greet(mine); return; }
   const callId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  // คำทักอาจเริ่มพูดก่อน startSession คืนค่า จึงจำสถานะล่าสุดไว้ ไม่เขียนทับ
+  let talking = 'listening';
   try {
     const { Conversation } = await import(SDK);
     if (mine !== attempt) return;
@@ -142,7 +144,10 @@ async function start(view) {
       agentId: AGENT_ID,
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: { save_order: params => saveTool(callId, params) },
-      onModeChange: ({ mode }) => { if (mine === attempt) document.body.dataset.state = mode === 'speaking' ? 'speaking' : 'listening'; },
+      onModeChange: ({ mode }) => {
+        talking = mode === 'speaking' ? 'speaking' : 'listening';
+        if (mine === attempt) document.body.dataset.state = talking;
+      },
       onDisconnect: () => { if (mine === attempt) ended('สายถูกตัด'); },
       onError: message => console.error(message),
     });
@@ -155,7 +160,7 @@ async function start(view) {
     return;
   }
   const began = Date.now();
-  show('listening', 'กำลังคุย 0:00');
+  show(talking, 'กำลังคุย 0:00');
   timers.push(setInterval(() => {
     const ms = Date.now() - began;
     status.textContent = `กำลังคุย ${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
