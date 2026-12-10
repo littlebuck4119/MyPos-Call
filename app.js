@@ -1,0 +1,189 @@
+import { AGENT_ID, SCRIPT_URL } from './config.js';
+import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js';
+import { makeTitle, createDictation, speak } from './free.js';
+
+const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
+const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
+
+const AI = !new URLSearchParams(location.search).has('free'); // ปกติคุยกับ AI เติม ?free เพื่อจดแบบไม่ใช้เครดิต
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const synth = window.speechSynthesis;
+synth?.getVoices(); // ให้เบราว์เซอร์เริ่มโหลดรายชื่อเสียง
+
+const $ = id => document.getElementById(id);
+const status = $('status'), note = $('note'), pinBox = $('pin'), button = $('call');
+const videoButton = $('video');
+const box = $('command'), more = $('more'), cancel = $('cancel');
+
+let memoryPin = '';
+const getPin = () => { try { return localStorage.getItem('pin') || memoryPin; } catch { return memoryPin; } };
+const setPin = v => { memoryPin = v; try { v ? localStorage.setItem('pin', v) : localStorage.removeItem('pin'); } catch {} };
+const askPin = () => { pinBox.hidden = !!getPin(); };
+
+// attempt เปลี่ยนทุกครั้งที่โทรหรือยกเลิก เพื่อทิ้งผลของการโทรที่ถูกยกเลิกแล้ว
+let call = null, timers = [], dialing = false, attempt = 0;
+// สถานะของโหมดฟรี: dictation ระหว่างฟัง, draftId เมื่อมีใบงานค้างบนจอ
+let dictation = null, draftId = '';
+
+function show(state, text) {
+  document.body.dataset.state = state;
+  status.textContent = text;
+  videoButton.hidden = state !== 'idle';
+  button.textContent = state === 'idle' ? '📞 โทร' : '📵 วางสาย';
+}
+
+function ended(message) {
+  timers.forEach(clearInterval);
+  timers = [];
+  call = null;
+  dialing = false;
+  attempt++;
+  dictation?.stop();
+  dictation = null;
+  draftId = '';
+  synth?.cancel();
+  box.value = '';
+  box.hidden = more.hidden = cancel.hidden = true;
+  button.disabled = false;
+  document.body.dataset.view = 'voice';
+  show('idle', 'พร้อมรับสาย');
+  if (message) note.textContent = message;
+  askPin();
+}
+
+async function saveTool(callId, { title, command }) {
+  note.textContent = 'กำลังจดใบงาน…';
+  const res = await saveOrder({ url: SCRIPT_URL, pin: getPin(), requestId: requestIdFor(callId, title, command), title, command });
+  if (res.error === 'pin') setPin('');
+  note.textContent = res.ok ? `✅ จดแล้ว: ${res.fileName}` : `⚠️ ${messageFor(res)}`;
+  return messageFor(res);
+}
+
+// ---------- โหมดฟรี ----------
+function listen() {
+  clearTimeout(timers.pop());
+  const before = box.value.trim();
+  const merged = text => [before, text].filter(Boolean).join(' ');
+  more.hidden = true;
+  box.hidden = cancel.hidden = false;
+  note.textContent = '';
+  if (!Recognition) { review('เบราว์เซอร์นี้ฟังเสียงไม่ได้ พิมพ์ หรือกดไมค์บนคีย์บอร์ดแทนครับ'); return; }
+  box.readOnly = true;
+  dictation = createDictation(Recognition, {
+    onText: text => { box.value = merged(text); box.scrollTop = box.scrollHeight; },
+    onError: error => review({ 'not-allowed': 'กรุณาอนุญาตให้ใช้ไมโครโฟน หรือพิมพ์แทน', 'audio-capture': 'ไม่พบไมโครโฟน พิมพ์แทนได้ครับ', network: 'ระบบฟังเสียงต่อเน็ตไม่ได้ พิมพ์แทนได้ครับ' }[error] || 'ฟังเสียงไม่ได้ พิมพ์แทนได้ครับ'),
+  });
+  try { dictation.start(); } catch (err) { console.error(err); review('เปิดไมค์ไม่ได้ พิมพ์แทนได้ครับ'); return; }
+  show('listening', 'น้องพริกฟังอยู่ พูดได้เลย');
+  button.textContent = '✋ พูดจบแล้ว';
+  timers.push(setTimeout(() => review('ฟังครบ 5 นาทีแล้ว ตรวจข้อความก่อนบันทึกครับ'), MAX_CALL_MS));
+}
+
+function review(message) {
+  clearTimeout(timers.pop());
+  const heard = dictation?.stop();
+  if (heard !== undefined && !box.value.trim()) box.value = heard;
+  dictation = null;
+  box.readOnly = false;
+  box.hidden = cancel.hidden = false;
+  more.hidden = !Recognition;
+  show('review', 'ตรวจข้อความ แก้ได้');
+  button.textContent = '✅ บันทึกใบงาน';
+  note.textContent = message || (box.value.trim() ? 'ถูกต้องแล้วกดบันทึกครับ' : 'ยังไม่ได้ยินอะไร กดพูดเพิ่ม หรือพิมพ์แทน');
+}
+
+async function save() {
+  const command = box.value.trim();
+  if (!command) { note.textContent = 'ยังไม่มีข้อความครับ'; return; }
+  const mine = attempt, title = makeTitle(command);
+  button.disabled = true;
+  box.readOnly = true;
+  more.hidden = cancel.hidden = true;
+  note.textContent = 'กำลังจดใบงาน…';
+  const res = await saveOrder({ url: SCRIPT_URL, pin: getPin(), requestId: requestIdFor(draftId, title, command), title, command });
+  if (mine !== attempt) return;
+  button.disabled = false;
+  if (res.ok) { ended(`✅ จดแล้ว: ${res.fileName}`); speak(synth, window.SpeechSynthesisUtterance, 'จดแล้วค่ะ', () => {}); return; }
+  if (res.error === 'pin') { setPin(''); askPin(); }
+  review({ pin: 'PIN ไม่ถูกต้อง ใส่ใหม่แล้วกดบันทึกอีกครั้ง', locked: 'ใส่ PIN ผิดหลายครั้ง รอ 10 นาที', network: 'ยืนยันไม่ได้ว่าบันทึกแล้วหรือยัง ดูในโฟลเดอร์ใบงานก่อนกดซ้ำ' }[res.error] || 'บันทึกไม่สำเร็จ ลองอีกครั้ง');
+}
+
+function greet(mine) {
+  draftId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  dialing = false;
+  show('speaking', 'น้องพริกรับสายแล้ว');
+  cancel.hidden = false;
+  // พูดทักให้จบก่อนเปิดไมค์ ไม่งั้นไมค์จะได้ยินเสียงตัวเอง
+  speak(synth, window.SpeechSynthesisUtterance, 'สวัสดีค่ะ มีงานอะไรให้จดคะ', () => { if (mine === attempt) listen(); });
+}
+
+// ---------- ทั้งสองโหมด ----------
+async function start(view) {
+  if ((AI && !AGENT_ID) || !SCRIPT_URL) { note.textContent = 'ยังตั้งค่าไม่ครบ ดูคู่มือติดตั้ง'; return; }
+  if (!getPin()) { note.textContent = 'ใส่ PIN ก่อนโทรครับ'; pinBox.focus(); return; }
+  note.textContent = '';
+  document.body.dataset.view = view;
+  show('connecting', 'กำลังโทร…');
+  dialing = true;
+  const mine = ++attempt;
+  const pinCheck = await checkPin({ url: SCRIPT_URL, pin: getPin() });
+  if (mine !== attempt) return;
+  if (!pinCheck.ok) {
+    if (pinCheck.error === 'pin') setPin('');
+    ended({ pin: 'PIN ไม่ถูกต้อง ใส่ใหม่ครับ', locked: 'ใส่ PIN ผิดหลายครั้ง รอ 10 นาที' }[pinCheck.error] || 'ติดต่อที่เก็บใบงานไม่ได้ ลองใหม่');
+    return;
+  }
+  if (!AI) { greet(mine); return; }
+  const callId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  try {
+    const { Conversation } = await import(SDK);
+    if (mine !== attempt) return;
+    const session = await Conversation.startSession({
+      agentId: AGENT_ID,
+      connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
+      clientTools: { save_order: params => saveTool(callId, params) },
+      onModeChange: ({ mode }) => { if (mine === attempt) document.body.dataset.state = mode === 'speaking' ? 'speaking' : 'listening'; },
+      onDisconnect: () => { if (mine === attempt) ended('สายถูกตัด'); },
+      onError: message => console.error(message),
+    });
+    if (mine !== attempt || !session.isOpen()) { await session.endSession(); return; }
+    call = session;
+    dialing = false;
+  } catch (err) {
+    console.error(err);
+    if (mine === attempt) ended(err && err.name === 'NotAllowedError' ? 'กรุณาอนุญาตให้ใช้ไมโครโฟน' : 'โทรไม่ติด ลองใหม่อีกครั้ง');
+    return;
+  }
+  const began = Date.now();
+  show('listening', 'กำลังคุย 0:00');
+  timers.push(setInterval(() => {
+    const ms = Date.now() - began;
+    status.textContent = `กำลังคุย ${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+    if (ms >= MAX_CALL_MS) hangUp('ครบ 5 นาที วางสายอัตโนมัติ');
+  }, 500));
+}
+
+async function hangUp(message) {
+  const active = call;
+  ended(message);
+  try { await active?.endSession(); } catch (err) { console.error(err); }
+}
+
+more.addEventListener('click', listen);
+cancel.addEventListener('click', () => ended('ยกเลิกแล้ว ไม่ได้บันทึก'));
+
+$('form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (call || dialing) { await hangUp(); return; }
+  if (pinBox.value.trim()) { setPin(pinBox.value.trim()); pinBox.value = ''; pinBox.hidden = true; }
+  if (draftId) {
+    if (dictation) review();
+    else if (document.body.dataset.state === 'speaking') { synth?.cancel(); listen(); }
+    else if (!getPin()) { askPin(); note.textContent = 'ใส่ PIN ก่อนครับ'; }
+    else await save();
+    return;
+  }
+  await start(event.submitter === videoButton ? 'video' : 'voice');
+});
+
+askPin();
