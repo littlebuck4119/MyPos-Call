@@ -1,9 +1,11 @@
 import { AGENT_ID, SCRIPT_URL } from './config.js';
 import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js';
 import { makeTitle, createDictation, speak } from './free.js';
+import { presence } from './schedule.js';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
+const RING_MS = 8000; // ดังนานเท่านี้ก่อนขึ้นว่าไม่รับสาย
 
 const AI = !new URLSearchParams(location.search).has('free'); // ปกติคุยกับ AI เติม ?free เพื่อจดแบบไม่ใช้เครดิต
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -12,7 +14,7 @@ synth?.getVoices(); // ให้เบราว์เซอร์เริ่ม
 
 const $ = id => document.getElementById(id);
 const status = $('status'), note = $('note'), pinBox = $('pin'), button = $('call');
-const videoButton = $('video');
+const videoButton = $('video'), leave = $('leave');
 const box = $('command'), more = $('more'), cancel = $('cancel');
 
 let memoryPin = '';
@@ -29,6 +31,7 @@ function show(state, text) {
   document.body.dataset.state = state;
   status.textContent = text;
   videoButton.hidden = state !== 'idle';
+  leave.hidden = true;
   button.textContent = state === 'idle' ? '📞 โทร' : '📵 วางสาย';
 }
 
@@ -108,9 +111,11 @@ async function save() {
   review({ pin: 'PIN ไม่ถูกต้อง ใส่ใหม่แล้วกดบันทึกอีกครั้ง', locked: 'ใส่ PIN ผิดหลายครั้ง รอ 10 นาที', network: 'ยืนยันไม่ได้ว่าบันทึกแล้วหรือยัง ดูในโฟลเดอร์ใบงานก่อนกดซ้ำ' }[res.error] || 'บันทึกไม่สำเร็จ ลองอีกครั้ง');
 }
 
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
 function greet(mine, view) {
   document.body.dataset.view = view; // รับสายแล้วค่อยขึ้นวิดีโอ
-  draftId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  draftId = newId();
   dialing = false;
   show('speaking', 'น้องพริกรับสายแล้ว');
   cancel.hidden = false;
@@ -126,6 +131,15 @@ async function start(view) {
   show('connecting', 'กำลังโทร…');
   dialing = true;
   const mine = ++attempt;
+  const now = presence();
+  if (!now.answers) { // ไม่ต่อ AI จึงไม่เสียเครดิต
+    timers.push(setTimeout(() => {
+      if (mine !== attempt) return;
+      ended(`📵 น้องพริกไม่รับสาย: ${now.away}`);
+      leave.hidden = false;
+    }, RING_MS));
+    return;
+  }
   const pinCheck = await checkPin({ url: SCRIPT_URL, pin: getPin() });
   if (mine !== attempt) return;
   if (!pinCheck.ok) {
@@ -134,7 +148,7 @@ async function start(view) {
     return;
   }
   if (!AI) { greet(mine, view); return; }
-  const callId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const callId = newId();
   // คำทักอาจเริ่มพูดก่อน startSession คืนค่า จึงจำสถานะล่าสุดไว้ ไม่เขียนทับ
   let talking = 'listening';
   try {
@@ -142,6 +156,7 @@ async function start(view) {
     if (mine !== attempt) return;
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
+      dynamicVariables: { prik_now: now.when, prik_activity: now.activity },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: { save_order: params => saveTool(callId, params) },
       onModeChange: ({ mode }) => {
@@ -176,6 +191,13 @@ async function hangUp(message) {
 }
 
 more.addEventListener('click', listen);
+// ฝากงานตอนน้องไม่รับสาย ใช้โหมดฟรี
+leave.addEventListener('click', () => {
+  if (!getPin()) { askPin(); note.textContent = 'ใส่ PIN ก่อนครับ'; return; }
+  leave.hidden = true;
+  draftId = newId();
+  listen();
+});
 cancel.addEventListener('click', () => ended('ยกเลิกแล้ว ไม่ได้บันทึก'));
 
 $('form').addEventListener('submit', async event => {
