@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1416';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1416';
-import { makeTitle, createDictation, speak } from './free.js?v=c1416';
-import { presence, recent } from './schedule.js?v=c1416';
-import { createRing } from './ring.js?v=c1416';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1416';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1417';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1417';
+import { makeTitle, createDictation, speak } from './free.js?v=c1417';
+import { presence, recent } from './schedule.js?v=c1417';
+import { createRing } from './ring.js?v=c1417';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1417';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -278,11 +278,13 @@ async function start(view) {
     dialing = false;
     muteBtn.hidden = false;
     typeBtn.hidden = false;
-    // จบสายแล้วบวกให้คนที่พูดนานกว่า เท่ากันหรือไม่มีใครพูดให้ตกเป็นของคนที่กดโทร
+    // จบสายแล้วบวกให้ทุกคนที่เกี่ยวกับสายนี้ คนละ 1 ครั้ง: คนที่พี่โทรหา/โทรมาหาพี่ (ที่พี่กดรับ) และคนที่ได้พูดในสาย
     const dialed = picked;
     finish = () => {
       tick(null);
-      countCall(undefined, talk.jelly > talk.prik ? 'jelly' : talk.prik > talk.jelly ? 'prik' : dialed);
+      const involved = new Set([dialed]);
+      for (const who of ['prik', 'jelly']) if (talk[who] >= 1000) involved.add(who);
+      involved.forEach(who => countCall(undefined, who));
     };
   } catch (err) {
     console.error(err);
