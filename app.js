@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1409';
-import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1409';
-import { makeTitle, createDictation, speak } from './free.js?v=c1409';
-import { presence, recent } from './schedule.js?v=c1409';
-import { createRing } from './ring.js?v=c1409';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1409';
+import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1410';
+import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1410';
+import { makeTitle, createDictation, speak } from './free.js?v=c1410';
+import { presence, recent } from './schedule.js?v=c1410';
+import { createRing } from './ring.js?v=c1410';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1410';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -22,7 +22,7 @@ const memo = $('memo'), memoText = $('memoText');
 const showMemory = () => { memoText.value = readMemory(); };
 
 const PEOPLE = {
-  prik: { name: 'น้องพริก', who: 'พริก', greeting: 'สวัสดีค่ะพี่เติ้ล น้องพริกเองค่ะ มีงานอะไรให้ทำไหมคะ' },
+  prik: { name: 'พริก', who: 'พริก', greeting: 'สวัสดีค่ะพี่เติ้ล น้องพริกเองค่ะ มีงานอะไรให้ทำไหมคะ' },
   jelly: { name: 'เยลลี่', who: 'เยลลี่', greeting: '<Jelly>สวัสดีค่ะพี่เติ้ล เยลลี่เองค่ะ มีอะไรให้ลี่ช่วยไหมคะ</Jelly>' },
 };
 let picked = 'prik'; // คนที่โทรหา

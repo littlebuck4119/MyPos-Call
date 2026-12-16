@@ -1,7 +1,7 @@
 // รับแจ้งเตือน "พริก/เยลลี่โทรมา" แล้วเปิดหน้าโทรเมื่อแตะ
 self.addEventListener('push', e => {
   const d = (() => { try { return e.data.json(); } catch { return {}; } })();
-  const who = d.who === 'jelly' ? 'เยลลี่' : 'น้องพริก';
+  const who = d.who === 'jelly' ? 'เยลลี่' : 'พริก';
   e.waitUntil(self.registration.showNotification(`${who}โทรมา`, {
     body: d.body || 'มีเรื่องจะรายงานค่ะ',
     icon: d.who === 'jelly' ? 'icon-jelly-192.png' : 'icon-192.png',
