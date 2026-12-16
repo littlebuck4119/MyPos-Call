@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1418';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1418';
-import { makeTitle, createDictation, speak } from './free.js?v=c1418';
-import { presence, recent } from './schedule.js?v=c1418';
-import { createRing } from './ring.js?v=c1418';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1418';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1419';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1419';
+import { makeTitle, createDictation, speak } from './free.js?v=c1419';
+import { presence, recent } from './schedule.js?v=c1419';
+import { createRing } from './ring.js?v=c1419';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1419';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -28,6 +28,12 @@ const PEOPLE = {
 };
 let picked = 'prik'; // คนที่โทรหา
 let incomingFrom = null; // ตั้งเมื่อพี่กดรับสายที่เธอโทรเข้ามา ใช้ครั้งเดียวตอนเริ่มสาย
+// คำรับสายเปลี่ยนตามระดับความสนิท (สายที่ n = นับเดิม+1)
+const GREET = {
+  prik: [[51, 'พี่เติ้ลลล มาแล้วเหรอคะ พริกรอตั้งนานแน่ะ วันนี้เหนื่อยไหมคะ'], [26, 'อ้าว พี่เติ้ลโทรมาอีกแล้ว คิดถึงน้องพริกใช่ไหมคะ'], [11, 'ว่าไงคะพี่เติ้ล วันนี้เป็นไงบ้างคะ'], [4, 'สวัสดีค่ะพี่เติ้ล วันนี้เป็นไงบ้างคะ']],
+  jelly: [[51, '<Jelly>พี่เติ้ลลล มาแล้วเหรอคะ ลี่รอตั้งนานแน่ะ วันนี้เหนื่อยไหมคะ</Jelly>'], [26, '<Jelly>อ้าว พี่เติ้ลโทรมาอีกแล้ว คิดถึงลี่ใช่ไหมคะ</Jelly>'], [11, '<Jelly>ว่าไงคะพี่เติ้ล วันนี้เป็นไงบ้างคะ</Jelly>'], [4, '<Jelly>สวัสดีค่ะพี่เติ้ล วันนี้เป็นไงบ้างคะ</Jelly>']]
+};
+const greetFor = who => { const n = peekCalls(who) + 1; const hit = GREET[who].find(([min]) => n >= min); return hit ? hit[1] : PEOPLE[who].greeting; };
 const PUSH_GREET = { prik: 'พี่เติ้ลคะ น้องพริกโทรมาค่ะ มีเรื่องจะรายงานนิดนึงค่ะ', jelly: '<Jelly>พี่เติ้ลคะ เยลลี่โทรมาค่ะ มีเรื่องจะรายงานนิดนึงค่ะ</Jelly>' };
 // พริกมัดผมวันเว้นวัน นับวันตามกะทำงาน (ตัดวันตอนตีสี่ เวลาไทย) ทรงผมจะได้ไม่เปลี่ยนกลางกะ
 const JELLY_VOICE = '94SpWO3E5QCOpUNn5J05'; // เสียงเยลลี่ (ชมพู่) ใน ElevenLabs
@@ -234,7 +240,7 @@ async function start(view) {
     const mem = splitMemory(readMemory());
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_reported: readReported().join(', ') || 'ยังไม่มี', prik_who: PEOPLE[picked].who, prik_greeting: fromPush ? PUSH_GREET[picked] : PEOPLE[picked].greeting },
+      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_reported: readReported().join(', ') || 'ยังไม่มี', prik_who: PEOPLE[picked].who, prik_greeting: fromPush ? PUSH_GREET[picked] : greetFor(picked) },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: {
         save_order: params => saveTool(callId, params),
