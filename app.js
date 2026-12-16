@@ -82,7 +82,7 @@ async function typing(job) {
 
 async function saveTool(callId, { title, command }) {
   note.textContent = 'กำลังจดใบงาน…';
-  const res = await typing(saveOrder({ url: SCRIPT_URL, pin: getPin(), requestId: requestIdFor(callId, title, command), title, command });
+  const res = await typing(saveOrder({ url: SCRIPT_URL, pin: getPin(), requestId: requestIdFor(callId, title, command), title, command }));
   if (res.error === 'pin') setPin('');
   if (res.ok) { remember(`ฝากงาน: ${title}`); showMemory(); } // จดเอง ไม่ใช้โทเคน
   note.textContent = res.ok ? `✅ จดแล้ว: ${res.fileName}` : `⚠️ ${messageFor(res)}`;
@@ -190,6 +190,11 @@ async function start(view) {
         save_order: params => saveTool(callId, params),
         remember: ({ note: fact }) => { remember(fact); showMemory(); },
         show_person: ({ who }) => { if (mine === attempt) look(who); },
+      },
+      // คำพูดของเยลลี่ถูกครอบด้วย <Jelly> จึงรู้ได้ว่าใครพูด แล้วเลื่อนกล้องไปหา
+      onMessage: ({ source, message }) => {
+        if (source !== 'ai' || mine !== attempt || !String(message).trim()) return;
+        look(/<Jelly>/i.test(message) ? 'jelly' : 'prik');
       },
       onModeChange: ({ mode }) => {
         talking = mode === 'speaking' ? 'speaking' : 'listening';
