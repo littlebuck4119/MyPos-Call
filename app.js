@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1414';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1414';
-import { makeTitle, createDictation, speak } from './free.js?v=c1414';
-import { presence, recent } from './schedule.js?v=c1414';
-import { createRing } from './ring.js?v=c1414';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1414';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1415';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1415';
+import { makeTitle, createDictation, speak } from './free.js?v=c1415';
+import { presence, recent } from './schedule.js?v=c1415';
+import { createRing } from './ring.js?v=c1415';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1415';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -17,7 +17,7 @@ synth?.getVoices(); // ให้เบราว์เซอร์เริ่ม
 const $ = id => document.getElementById(id);
 const status = $('status'), note = $('note'), pinBox = $('pin'), button = $('call');
 const videoButton = $('video'), leave = $('leave');
-const box = $('command'), more = $('more'), cancel = $('cancel'), muteBtn = $('mute');
+const box = $('command'), more = $('more'), cancel = $('cancel'), muteBtn = $('mute'), typeBtn = $('typeBtn'), typeBox = $('typeBox'), typeText = $('typeText');
 let micMuted = false;
 const memo = $('memo'), memoText = $('memoText');
 const showMemory = () => { memoText.value = readMemory(); };
@@ -97,6 +97,7 @@ function ended(message) {
   button.disabled = false;
   document.body.dataset.view = 'voice';
   delete document.body.dataset.from;
+  typeBox.hidden = typeBtn.hidden = true; typeBtn.setAttribute('aria-pressed', 'false'); typeText.value = '';
   micMuted = false; muteBtn.hidden = true; muteBtn.textContent = '🎤 ปิดเสียง'; muteBtn.setAttribute('aria-pressed', 'false');
   look(picked);
   show('idle', 'พร้อมรับสาย');
@@ -276,6 +277,7 @@ async function start(view) {
     call = session;
     dialing = false;
     muteBtn.hidden = false;
+    typeBtn.hidden = false;
     // จบสายแล้วบวกให้คนที่พูดนานกว่า เท่ากันหรือไม่มีใครพูดให้ตกเป็นของคนที่กดโทร
     const dialed = picked;
     finish = () => {
@@ -318,6 +320,20 @@ muteBtn.addEventListener('click', () => {
   muteBtn.textContent = micMuted ? '🔇 เปิดเสียง' : '🎤 ปิดเสียง';
   muteBtn.setAttribute('aria-pressed', String(micMuted));
 });
+
+// พิมพ์ข้อความถึงน้องระหว่างสาย (สายโทรไม่มีแชท) เหมาะกับชื่อไฟล์ ที่อยู่ไฟล์ ตัวเลข
+typeBtn.addEventListener('click', () => {
+  typeBox.hidden = !typeBox.hidden;
+  typeBtn.setAttribute('aria-pressed', String(!typeBox.hidden));
+  if (!typeBox.hidden) typeText.focus();
+});
+const sendTyped = () => {
+  const text = typeText.value.trim();
+  if (!text || !call) return;
+  try { call.sendUserMessage(text); typeText.value = ''; note.textContent = '✉️ ส่งข้อความแล้ว'; } catch (err) { console.error(err); note.textContent = '⚠️ ส่งไม่สำเร็จ ลองอีกครั้ง'; }
+};
+$('typeSend').addEventListener('click', sendTyped);
+typeText.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendTyped(); } });
 
 pickButtons.forEach(b => b.addEventListener('click', () => pick(b.dataset.pick)));
 $('pick').hidden = !AI; // โหมดฟรีมีแต่พริก

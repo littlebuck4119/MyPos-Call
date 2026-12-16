@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=c1414">
+<link rel="stylesheet" href="style.css?v=c1415">
 </head>
 <body data-state="idle" data-who="prik">
 <main class="call">
@@ -47,20 +47,25 @@
       <button id="call" type="submit">📞 โทร</button>
       <button id="video" type="submit">📹 วิดีโอคอล</button>
       <div class="extra">
+        <button id="typeBtn" type="button" hidden>⌨️ พิมพ์</button>
         <button id="mute" type="button" hidden>🎤 ปิดเสียง</button>
         <button id="leave" type="button" hidden>📝 ฝากงาน</button>
         <button id="more" type="button" hidden>🎤 พูดเพิ่ม</button>
         <button id="cancel" type="button" hidden>ยกเลิก</button>
       </div>
     </form>
+    <div id="typeBox" hidden>
+      <input id="typeText" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" aria-label="พิมพ์ข้อความถึงน้อง" placeholder="พิมพ์ข้อความ…">
+      <button id="typeSend" type="button">ส่ง</button>
+    </div>
     <details id="memo">
       <summary>🧠 น้องจำอะไรไว้</summary>
       <textarea id="memoText" rows="5" aria-label="ความจำของน้องพริก" placeholder="ยังไม่มี (แก้หรือลบได้ บรรทัดละเรื่อง)"></textarea>
     </details>
-    <small id="ver">c1414</small>
+    <small id="ver">c1415</small>
   </footer>
 </main>
-<script type="module" src="app.js?v=c1414"></script>
-<script src="push.js?v=c1414"></script>
+<script type="module" src="app.js?v=c1415"></script>
+<script src="push.js?v=c1415"></script>
 </body>
 </html>
