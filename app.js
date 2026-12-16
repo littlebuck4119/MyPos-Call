@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1411';
-import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1411';
-import { makeTitle, createDictation, speak } from './free.js?v=c1411';
-import { presence, recent } from './schedule.js?v=c1411';
-import { createRing } from './ring.js?v=c1411';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1411';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1412';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1412';
+import { makeTitle, createDictation, speak } from './free.js?v=c1412';
+import { presence, recent } from './schedule.js?v=c1412';
+import { createRing } from './ring.js?v=c1412';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1412';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -118,6 +118,15 @@ async function saveTool(callId, { title, command }) {
   if (res.ok) { remember(`ฝากงาน: ${title}`); showMemory(); } // จดเอง ไม่ใช้โทเคน
   note.textContent = res.ok ? `✅ จดแล้ว: ${res.fileName}` : `⚠️ ${messageFor(res)}`;
   return messageFor(res);
+}
+
+// อ่าน/เติมไฟล์ในโฟลเดอร์ใบงาน คืนข้อความให้เอเจนต์ ห้ามบอกว่าสำเร็จถ้าไม่ได้ ok
+const FILE_WHY = { off: 'ยังไม่ได้เปิดใช้การอ่านโฟลเดอร์ใบงาน ให้บอกพี่ตามตรง', pin: 'PIN ไม่ถูกต้อง ให้พี่วางสายแล้วใส่ PIN ใหม่', locked: 'ใส่ PIN ผิดหลายครั้ง ให้รอ 10 นาที', notfound: 'ไม่พบไฟล์ชื่อนี้ ให้ดูรายชื่อไฟล์อีกครั้ง', invalid: 'ข้อมูลไม่ถูกต้อง', network: 'ติดต่อโฟลเดอร์ไม่ได้ ยังไม่รู้ผล ห้ามบอกว่าสำเร็จ', server: 'โฟลเดอร์ตอบผิดปกติ ยังไม่รู้ผล ห้ามบอกว่าสำเร็จ' };
+async function filesTool(body, done) {
+  if (!FILES_URL) return FILE_WHY.off;
+  const res = await typing(post(FILES_URL, { pin: getPin(), ...body }, fetch, 15000));
+  if (res.error === 'pin') setPin('');
+  return res.ok ? done(res) : (FILE_WHY[res.error] || FILE_WHY.server);
 }
 
 // ---------- โหมดฟรี ----------
@@ -236,6 +245,9 @@ async function start(view) {
         },
         show_person: ({ who }) => { if (mine === attempt) look(who); },
         mark_reported: ({ jobs }) => addReported(jobs),
+        list_orders: () => filesTool({ action: 'list' }, r => r.files.length ? `ไฟล์ใบงานล่าสุด (ใหม่สุดก่อน จากทั้งหมด ${r.total}):\n${r.files.join('\n')}` : 'ยังไม่มีไฟล์ใบงาน'),
+        read_order: ({ name }) => filesTool({ action: 'read', name }, r => r.content + (r.truncated ? '\n(ตัดตอนท้าย อ่านได้ไม่ครบ)' : '')),
+        append_order: ({ name, text }) => filesTool({ action: 'append', name, text }, () => 'เติมข้อความท้ายไฟล์แล้ว'),
       },
       // สลับหน้าตามเสียงที่เริ่มเล่นจริง (ไม่ใช่ตามตัวหนังสือ ที่มาถึงก่อนเสียง)
       onAgentSpeakerChange: voiceId => {

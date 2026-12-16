@@ -7,7 +7,7 @@ export async function saveOrder({ url, pin, requestId, title, command }, fetchIm
 
 export const checkPin = ({ url, pin }, fetchImpl = fetch) => post(url, { pin, check: true }, fetchImpl, 15000);
 
-async function post(url, body, fetchImpl, timeoutMs) {
+export async function post(url, body, fetchImpl, timeoutMs) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
