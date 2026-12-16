@@ -34,13 +34,24 @@ export function splitMemory(text) {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join('\n')]));
 }
 
+// รีเซ็ตตัวนับสายครั้งเดียวต่อรอบ (เปลี่ยน CALLS_EPOCH เมื่ออยากเริ่มนับ 1 ใหม่ทั้งสองคน)
+const CALLS_EPOCH = '2026-12-16';
+function resetCallsOnce(store) {
+  try {
+    if (store.getItem('prik_calls_epoch') === CALLS_EPOCH) return;
+    store.setItem('prik_calls', '0'); store.setItem('prik_calls_jelly', '0'); store.setItem('prik_calls_epoch', CALLS_EPOCH);
+  } catch {}
+}
+
 // อ่านตัวนับโดยไม่บวก (ใช้บอกเอเจนต์ว่าสายนี้จะเป็นสายที่เท่าไร)
 export function peekCalls(who = 'prik', store = globalThis.localStorage) {
+  resetCallsOnce(store);
   try { return Number(store.getItem(who === 'jelly' ? 'prik_calls_jelly' : 'prik_calls')) || 0; } catch { return 0; }
 }
 
 // นับสายที่คุยกัน ใช้ปรับความสนิท นับแยกตามคน (พริกใช้ตัวนับเดิม)
 export function countCall(store = globalThis.localStorage, who = 'prik') {
+  resetCallsOnce(store);
   const key = who === 'jelly' ? 'prik_calls_jelly' : 'prik_calls';
   try {
     const n = (Number(store.getItem(key)) || 0) + 1;
