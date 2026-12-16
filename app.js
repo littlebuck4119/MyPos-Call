@@ -73,9 +73,16 @@ function ended(message) {
   askPin();
 }
 
+// ตอนจดใบงานให้เห็นนั่งพิมพ์อย่างน้อย 3 วิ ไม่งั้นภาพจะกระพริบ
+async function typing(job) {
+  const until = Date.now() + 3000;
+  document.body.dataset.writing = '';
+  try { return await job; } finally { setTimeout(() => delete document.body.dataset.writing, Math.max(0, until - Date.now())); }
+}
+
 async function saveTool(callId, { title, command }) {
   note.textContent = 'กำลังจดใบงาน…';
-  const res = await saveOrder({ url: SCRIPT_URL, pin: getPin(), requestId: requestIdFor(callId, title, command), title, command });
+  const res = await typing(saveOrder({ url: SCRIPT_URL, pin: getPin(), requestId: requestIdFor(callId, title, command), title, command });
   if (res.error === 'pin') setPin('');
   if (res.ok) { remember(`ฝากงาน: ${title}`); showMemory(); } // จดเอง ไม่ใช้โทเคน
   note.textContent = res.ok ? `✅ จดแล้ว: ${res.fileName}` : `⚠️ ${messageFor(res)}`;
