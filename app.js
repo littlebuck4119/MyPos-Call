@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1424';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1424';
-import { makeTitle, createDictation, speak } from './free.js?v=c1424';
-import { presence, recent } from './schedule.js?v=c1424';
-import { createRing } from './ring.js?v=c1424';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1424';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1425';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1425';
+import { makeTitle, createDictation, speak } from './free.js?v=c1425';
+import { presence, recent } from './schedule.js?v=c1425';
+import { createRing } from './ring.js?v=c1425';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1425';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -70,7 +70,7 @@ function pick(who) {
 }
 
 // ความสนิท: ช่วงสายที่ของแต่ละระดับ ตรงกับพรอมต์ของเอเจนต์
-const LEVELS = [[1, 3, 'คนรู้จักใหม่'], [4, 10, 'เพื่อนร่วมงาน'], [11, 25, 'เพื่อนสนิท'], [26, 50, 'คู่หูประจำ'], [51, Infinity, 'สนิทที่สุด']];
+const LEVELS = [[1, 3, 'ลูกน้องใหม่'], [4, 10, 'ลูกน้องคนสนิท'], [11, 25, 'มือขวา'], [26, 50, 'คนรู้ใจ'], [51, Infinity, 'คนพิเศษ']];
 function drawGauge(who) {
   const c = peekCalls(who) + STEP; // คะแนนหลังสายนี้ เลขเดียวกับที่เอเจนต์ใช้
   const lv = LEVELS.findIndex(([lo, hi]) => c >= lo && c <= hi);
