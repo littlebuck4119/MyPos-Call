@@ -25,6 +25,13 @@ const PEOPLE = {
   jelly: { name: 'เยลลี่', who: 'เยลลี่', greeting: '<Jelly>สวัสดีค่ะพี่เติ้ล เยลลี่เองค่ะ มีอะไรให้ลี่ช่วยไหมคะ</Jelly>' },
 };
 let picked = 'prik'; // คนที่โทรหา
+// พริกมัดผมวันเว้นวัน นับวันตามกะทำงาน (ตัดวันตอนตีสี่ เวลาไทย) ทรงผมจะได้ไม่เปลี่ยนกลางกะ
+const TAIL = Math.floor((Date.now() + 3 * 3600e3) / 86400e3) % 2 === 1;
+if (TAIL) {
+  document.body.dataset.hair = 'tail';
+  document.querySelectorAll('.stage video').forEach(v => { v.src = v.getAttribute('src').replace('.mp4', '-tail.mp4'); });
+  $('idle').poster = 'duo-tail.jpg';
+}
 const pickButtons = document.querySelectorAll('[data-pick]');
 // เลื่อนกล้องไปหาคนนี้ (ระหว่างสาย agent สั่งผ่าน show_person)
 const look = who => { if (PEOPLE[who]) document.body.dataset.who = who; };
@@ -159,7 +166,7 @@ async function start(view) {
   show('connecting', 'กำลังโทร…');
   dialing = true;
   const mine = ++attempt;
-  const now = presence();
+  const now = presence(new Date(), picked);
   if (!now.answers) { // ไม่ต่อ AI จึงไม่เสียเครดิต
     timers.push(setTimeout(() => {
       if (mine !== attempt) return;
@@ -184,7 +191,7 @@ async function start(view) {
     if (mine !== attempt) return;
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: now.activity, prik_memory: readMemory() || 'ยังไม่มี', prik_recent: recent(), prik_calls: countCall(), prik_who: PEOPLE[picked].who, prik_greeting: PEOPLE[picked].greeting },
+      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: readMemory() || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: countCall(), prik_who: PEOPLE[picked].who, prik_greeting: PEOPLE[picked].greeting },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: {
         save_order: params => saveTool(callId, params),

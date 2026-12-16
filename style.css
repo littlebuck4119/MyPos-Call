@@ -15,6 +15,7 @@ footer{padding-bottom:max(32px,env(safe-area-inset-bottom))}
 [data-view=video] .avatar{display:none}
 .avatar{width:180px;height:180px;border-radius:50%;margin-bottom:12px;background:url(prik.jpg) center/cover}
 [data-who=jelly] .avatar{background-image:url(jelly.jpg)}
+[data-hair=tail][data-who=prik] .avatar{background-image:url(prik-tail.jpg)}
 body:not([data-view=video]) header{padding-top:12dvh;background:none}
 body:not([data-view=video]) footer{background:none}
 [data-state=listening] .avatar{box-shadow:0 0 0 4px #4ade80}
