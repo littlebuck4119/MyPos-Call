@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=c1408">
+<link rel="stylesheet" href="style.css?v=c1409">
 </head>
 <body data-state="idle" data-who="prik">
 <main class="call">
@@ -27,8 +27,17 @@
       <button type="button" data-pick="prik" aria-pressed="true">น้องพริก</button>
       <button type="button" data-pick="jelly" aria-pressed="false">เยลลี่</button>
     </div>
+    <div id="gauge" aria-label="ความสนิท"><div class="bar"><i></i><i></i><i></i><i></i><i></i></div><small id="gaugeText"></small></div>
     <span id="status" role="status">พร้อมรับสาย</span>
   </header>
+  <section id="incoming" hidden>
+    <div class="who" aria-hidden="true"></div>
+    <strong id="inName"></strong>
+    <div class="btns">
+      <button id="decline" type="button" aria-label="ไว้ก่อน">📞</button>
+      <button id="answer" type="button" aria-label="รับสาย">📞</button>
+    </div>
+  </section>
 
   <footer>
     <p id="note" aria-live="polite"></p>
@@ -47,10 +56,10 @@
       <summary>🧠 น้องจำอะไรไว้</summary>
       <textarea id="memoText" rows="5" aria-label="ความจำของน้องพริก" placeholder="ยังไม่มี (แก้หรือลบได้ บรรทัดละเรื่อง)"></textarea>
     </details>
-    <small id="ver">c1408</small>
+    <small id="ver">c1409</small>
   </footer>
 </main>
-<script type="module" src="app.js?v=c1408"></script>
-<script src="push.js?v=c1408"></script>
+<script type="module" src="app.js?v=c1409"></script>
+<script src="push.js?v=c1409"></script>
 </body>
 </html>

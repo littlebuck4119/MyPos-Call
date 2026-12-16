@@ -4,7 +4,7 @@ self.addEventListener('push', e => {
   const who = d.who === 'jelly' ? 'เยลลี่' : 'น้องพริก';
   e.waitUntil(self.registration.showNotification(`${who}โทรมา`, {
     body: d.body || 'มีเรื่องจะรายงานค่ะ',
-    icon: 'icon-192.png',
+    icon: d.who === 'jelly' ? 'icon-jelly-192.png' : 'icon-192.png',
     tag: 'call',
     requireInteraction: true, // ค้างไว้จนกว่าจะแตะ ไม่หายเอง
     renotify: true,

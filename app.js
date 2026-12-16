@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1408';
-import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1408';
-import { makeTitle, createDictation, speak } from './free.js?v=c1408';
-import { presence, recent } from './schedule.js?v=c1408';
-import { createRing } from './ring.js?v=c1408';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1408';
+import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1409';
+import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1409';
+import { makeTitle, createDictation, speak } from './free.js?v=c1409';
+import { presence, recent } from './schedule.js?v=c1409';
+import { createRing } from './ring.js?v=c1409';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1409';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -26,6 +26,8 @@ const PEOPLE = {
   jelly: { name: 'เยลลี่', who: 'เยลลี่', greeting: '<Jelly>สวัสดีค่ะพี่เติ้ล เยลลี่เองค่ะ มีอะไรให้ลี่ช่วยไหมคะ</Jelly>' },
 };
 let picked = 'prik'; // คนที่โทรหา
+let incomingFrom = null; // ตั้งเมื่อพี่กดรับสายที่เธอโทรเข้ามา ใช้ครั้งเดียวตอนเริ่มสาย
+const PUSH_GREET = { prik: 'พี่เติ้ลคะ น้องพริกโทรมาค่ะ มีเรื่องจะรายงานนิดนึงค่ะ', jelly: '<Jelly>พี่เติ้ลคะ เยลลี่โทรมาค่ะ มีเรื่องจะรายงานนิดนึงค่ะ</Jelly>' };
 // พริกมัดผมวันเว้นวัน นับวันตามกะทำงาน (ตัดวันตอนตีสี่ เวลาไทย) ทรงผมจะได้ไม่เปลี่ยนกลางกะ
 const JELLY_VOICE = '94SpWO3E5QCOpUNn5J05'; // เสียงเยลลี่ (ชมพู่) ใน ElevenLabs
 const TAIL = true; // คลิปพริกต้นฉบับมัดผมหางม้า
@@ -38,6 +40,19 @@ function pick(who) {
   look(who);
   $('name').textContent = PEOPLE[who].name;
   pickButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === who));
+  drawGauge(who);
+}
+
+// ความสนิท: ช่วงสายที่ของแต่ละระดับ ตรงกับพรอมต์ของเอเจนต์
+const LEVELS = [[1, 3, 'คนรู้จักใหม่'], [4, 10, 'เพื่อนร่วมงาน'], [11, 25, 'เพื่อนสนิท'], [26, 50, 'คู่หูประจำ'], [51, Infinity, 'สนิทที่สุด']];
+function drawGauge(who) {
+  const c = peekCalls(who) + 1; // สายที่กำลังจะโทร เลขเดียวกับที่เอเจนต์ใช้
+  const lv = LEVELS.findIndex(([lo, hi]) => c >= lo && c <= hi);
+  document.querySelectorAll('#gauge i').forEach((el, i) => {
+    const [lo, hi] = LEVELS[i];
+    el.style.setProperty('--f', i < lv ? '100%' : i > lv ? '0%' : (hi === Infinity ? 100 : Math.round((c - lo + 1) / (hi - lo + 1) * 100)) + '%');
+  });
+  $('gaugeText').textContent = `${LEVELS[lv][2]} · ระดับ ${lv + 1}/5 · ${c - 1} สาย`;
 }
 
 let memoryPin = '';
@@ -169,12 +184,13 @@ async function start(view) {
   if ((AI && !AGENT_ID) || !SCRIPT_URL) { note.textContent = 'ยังตั้งค่าไม่ครบ ดูคู่มือติดตั้ง'; return; }
   if (!getPin()) { note.textContent = 'ใส่ PIN ก่อนโทรครับ'; pinBox.focus(); return; }
   note.textContent = '';
+  const fromPush = incomingFrom; incomingFrom = null;
   show('connecting', 'กำลังโทร…');
-  ring.start('back');
+  if (!fromPush) ring.start('back'); // สายที่เธอโทรมาเองไม่ต้องมีเสียงรอสาย
   dialing = true;
   const mine = ++attempt;
   const now = presence(new Date(), picked);
-  if (!now.answers) { // ไม่ต่อ AI จึงไม่เสียเครดิต
+  if (!now.answers && !fromPush) { // ไม่ต่อ AI จึงไม่เสียเครดิต
     timers.push(setTimeout(() => {
       if (mine !== attempt) return;
       ended(`📵 ${PEOPLE[picked].name}ไม่รับสาย: ${now.away}`);
@@ -204,7 +220,7 @@ async function start(view) {
     const mem = splitMemory(readMemory());
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_reported: readReported().join(', ') || 'ยังไม่มี', prik_who: PEOPLE[picked].who, prik_greeting: PEOPLE[picked].greeting },
+      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_reported: readReported().join(', ') || 'ยังไม่มี', prik_who: PEOPLE[picked].who, prik_greeting: fromPush ? PUSH_GREET[picked] : PEOPLE[picked].greeting },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: {
         save_order: params => saveTool(callId, params),
@@ -303,3 +319,22 @@ askPin();
 showMemory();
 memo.addEventListener('toggle', showMemory);
 memoText.addEventListener('change', () => { writeMemory(memoText.value); showMemory(); });
+
+drawGauge(picked);
+
+// สายเข้าจากแจ้งเตือน: ?from=push&who=jelly แสดงหน้าโทรเข้า มีเสียงริงโทนจนกว่าจะกดรับ
+(() => {
+  const q = new URLSearchParams(location.search);
+  const who = q.get('who');
+  if (q.get('from') !== 'push' || !PEOPLE[who] || !AI) return;
+  const box = $('incoming');
+  box.style.setProperty('--pic', `url(${who === 'jelly' ? 'jelly-photo.jpg' : 'nong-prik-halfbody.jpg'})`);
+  $('inName').textContent = PEOPLE[who].name;
+  pick(who);
+  box.hidden = false;
+  ring.start('incoming');
+  const quiet = setTimeout(() => ring.stop(), 45000); // ดังไม่เกิน 45 วินาที
+  const close = () => { clearTimeout(quiet); ring.stop(); box.hidden = true; history.replaceState(null, '', location.pathname); };
+  $('decline').addEventListener('click', close);
+  $('answer').addEventListener('click', () => { close(); incomingFrom = who; start('video'); });
+})();

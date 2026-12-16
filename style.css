@@ -57,3 +57,25 @@ button:disabled{opacity:.6}
 #memo summary{cursor:pointer;opacity:.75}
 body:not([data-state=idle]) #memo{display:none}
 #ver{opacity:.35;font-size:11px;margin-top:6px}
+
+/* ความสนิท: หลอด 5 ช่อง ก่อนโทร */
+#gauge{display:flex;flex-direction:column;align-items:center;gap:4px}
+#gauge .bar{display:flex;gap:4px}
+#gauge i{display:block;width:44px;height:8px;border-radius:4px;background:#ffffff26;overflow:hidden;position:relative}
+#gauge i::after{content:"";position:absolute;inset:0;width:var(--f,0%);background:#ff8fa3;border-radius:4px}
+#gauge small{font-size:13px;opacity:.85}
+body:not([data-state=idle]) #gauge{display:none}
+/* หน้าโทรเข้า แบบสายเข้าไลน์ */
+#incoming{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14dvh 24px max(48px,env(safe-area-inset-bottom));background:#14181f}
+#incoming[hidden]{display:none}
+#incoming::before{content:"";position:absolute;inset:0;background:var(--pic) center top/cover;filter:blur(28px) brightness(.45);transform:scale(1.2)}
+#incoming>*{position:relative}
+#incoming .who{width:min(62vw,260px);aspect-ratio:1;border-radius:50%;background:var(--pic) center top/cover;box-shadow:0 0 0 6px #ffffff22;animation:pulse 1.2s ease-in-out infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 0 4px #ffffff22}to{box-shadow:0 0 0 20px #ffffff0d}}
+#inName{font-size:30px;text-shadow:0 1px 6px #000}
+#incoming .btns{display:flex;gap:96px}
+#incoming .btns button{width:72px;height:72px;padding:0;font-size:30px;display:grid;place-items:center}
+#decline{background:#e0453d!important;transform:rotate(135deg)}
+#answer{background:#1f9d55!important;animation:shake .6s ease-in-out infinite alternate}
+@keyframes shake{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){#incoming .who,#answer{animation:none!important}}
