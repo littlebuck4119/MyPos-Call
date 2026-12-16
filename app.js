@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1415';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1415';
-import { makeTitle, createDictation, speak } from './free.js?v=c1415';
-import { presence, recent } from './schedule.js?v=c1415';
-import { createRing } from './ring.js?v=c1415';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1415';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1416';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1416';
+import { makeTitle, createDictation, speak } from './free.js?v=c1416';
+import { presence, recent } from './schedule.js?v=c1416';
+import { createRing } from './ring.js?v=c1416';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1416';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -315,7 +315,8 @@ muteBtn.addEventListener('click', () => {
   micMuted = !micMuted;
   try {
     call.setMicMuted(micMuted);
-    call.sendContextualUpdate(micMuted ? '[ระบบ] พี่กดปิดไมค์ชั่วคราว น้องจะไม่ได้ยินเสียงพี่ ไม่ต้องทัก ไม่ต้องถามว่ายังอยู่ไหม ไม่ต้องวางสาย รอเงียบๆ จนกว่าจะมีข้อความว่าเปิดไมค์แล้ว' : '[ระบบ] พี่เปิดไมค์แล้ว คุยต่อได้ตามปกติ');
+    // บอกเอเจนต์เฉพาะตอนปิด ไม่มีวงเล็บเหลี่ยม (เคยทำให้เธอเลียนแบบเป็นแท็ก [Jelly] เสียงเพี้ยน) ตอนเปิดไม่ต้องบอก ได้ยินพี่พูดก็คุยต่อเอง
+    if (micMuted) call.sendContextualUpdate('ข้อมูลภายใน ไม่ต้องพูดตอบหรือพูดถึง: พี่ปิดไมค์ชั่วคราว ไม่ต้องทัก ไม่ต้องถามว่ายังอยู่ไหม ไม่ต้องวางสาย รอเงียบๆ จนกว่าจะได้ยินพี่พูดอีก');
   } catch (err) { console.error(err); }
   muteBtn.textContent = micMuted ? '🔇 เปิดเสียง' : '🎤 ปิดเสียง';
   muteBtn.setAttribute('aria-pressed', String(micMuted));
