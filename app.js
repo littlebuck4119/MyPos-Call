@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1423';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1423';
-import { makeTitle, createDictation, speak } from './free.js?v=c1423';
-import { presence, recent } from './schedule.js?v=c1423';
-import { createRing } from './ring.js?v=c1423';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1423';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1424';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1424';
+import { makeTitle, createDictation, speak } from './free.js?v=c1424';
+import { presence, recent } from './schedule.js?v=c1424';
+import { createRing } from './ring.js?v=c1424';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1424';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -29,7 +29,9 @@ const PEOPLE = {
 let picked = 'prik'; // คนที่โทรหา
 let incomingKind = ''; // 'chat' = เธอโทรมาคุยเล่นเอง ไม่มีเรื่องงาน
 let incomingFrom = null; // ตั้งเมื่อพี่กดรับสายที่เธอโทรเข้ามา ใช้ครั้งเดียวตอนเริ่มสาย
-// คำรับสายเปลี่ยนตามระดับความสนิท (สายที่ n = นับเดิม+1)
+// คะแนนความสนิท: โทรหรือรับสายครั้งละ +3 ต่อคนที่เกี่ยวกับสาย
+const STEP = 3;
+// คำรับสายเปลี่ยนตามระดับความสนิท (คะแนน n = คะแนนเดิม+STEP)
 const GREET = {
   prik: [
     [51, ['พี่เติ้ลลล มาแล้วเหรอคะ พริกรอตั้งนานแน่ะ วันนี้เหนื่อยไหมคะ', 'โทรมาพอดีเลย พริกกำลังนึกถึงพี่อยู่พอดี วันนี้กินข้าวหรือยังคะ', 'ฮัลโหลพี่เติ้ล วันนี้มีเรื่องอะไรมาเล่าให้พริกฟังบ้างคะ']],
@@ -45,7 +47,7 @@ const GREET = {
   ]
 };
 const greetFor = who => {
-  const n = peekCalls(who) + 1, hit = GREET[who].find(([min]) => n >= min);
+  const n = peekCalls(who) + STEP, hit = GREET[who].find(([min]) => n >= min);
   if (!hit) return PEOPLE[who].greeting;
   const line = hit[1][Math.floor(Math.random() * hit[1].length)];
   return who === 'jelly' ? `<Jelly>${line}</Jelly>` : line;
@@ -70,13 +72,13 @@ function pick(who) {
 // ความสนิท: ช่วงสายที่ของแต่ละระดับ ตรงกับพรอมต์ของเอเจนต์
 const LEVELS = [[1, 3, 'คนรู้จักใหม่'], [4, 10, 'เพื่อนร่วมงาน'], [11, 25, 'เพื่อนสนิท'], [26, 50, 'คู่หูประจำ'], [51, Infinity, 'สนิทที่สุด']];
 function drawGauge(who) {
-  const c = peekCalls(who) + 1; // สายที่กำลังจะโทร เลขเดียวกับที่เอเจนต์ใช้
+  const c = peekCalls(who) + STEP; // คะแนนหลังสายนี้ เลขเดียวกับที่เอเจนต์ใช้
   const lv = LEVELS.findIndex(([lo, hi]) => c >= lo && c <= hi);
   document.querySelectorAll('#gauge i').forEach((el, i) => {
     const [lo, hi] = LEVELS[i];
     el.style.setProperty('--f', i < lv ? '100%' : i > lv ? '0%' : (hi === Infinity ? 100 : Math.round((c - lo + 1) / (hi - lo + 1) * 100)) + '%');
   });
-  $('gaugeText').textContent = `${LEVELS[lv][2]} · ระดับ ${lv + 1}/5 · ${c - 1} สาย`;
+  $('gaugeText').textContent = `${LEVELS[lv][2]} · ระดับ ${lv + 1}/5 · ${c - STEP} คะแนน`;
 }
 
 let memoryPin = '';
@@ -266,7 +268,7 @@ async function start(view) {
     const mem = splitMemory(readMemory());
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_reported: readReported().join(', ') || 'ยังไม่มี', prik_who: PEOPLE[picked].who, prik_greeting: fromPush ? (pushKind === 'chat' ? CHAT_GREET[picked] : PUSH_GREET[picked]) : greetFor(picked) },
+      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + STEP, jelly_calls: peekCalls('jelly') + STEP, prik_reported: readReported().join(', ') || 'ยังไม่มี', prik_who: PEOPLE[picked].who, prik_greeting: fromPush ? (pushKind === 'chat' ? CHAT_GREET[picked] : PUSH_GREET[picked]) : greetFor(picked) },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: {
         save_order: params => saveTool(callId, params),
@@ -318,7 +320,7 @@ async function start(view) {
       tick(null);
       const involved = new Set([dialed]);
       for (const who of ['prik', 'jelly']) if (talk[who] >= 1000) involved.add(who);
-      involved.forEach(who => countCall(undefined, who));
+      involved.forEach(who => countCall(undefined, who, STEP));
     };
   } catch (err) {
     console.error(err);

@@ -50,14 +50,14 @@ export function peekCalls(who = 'prik', store = globalThis.localStorage) {
 }
 
 // นับสายที่คุยกัน ใช้ปรับความสนิท นับแยกตามคน (พริกใช้ตัวนับเดิม)
-export function countCall(store = globalThis.localStorage, who = 'prik') {
+export function countCall(store = globalThis.localStorage, who = 'prik', step = 1) {
   resetCallsOnce(store);
   const key = who === 'jelly' ? 'prik_calls_jelly' : 'prik_calls';
   try {
-    const n = (Number(store.getItem(key)) || 0) + 1;
+    const n = (Number(store.getItem(key)) || 0) + step;
     store.setItem(key, String(n));
     return n;
-  } catch { return 1; }
+  } catch { return step; }
 }
 
 // งานที่พริก/เยลลี่รายงานไปแล้ว (เก็บรหัสงาน เช่น เวลาสั่ง) ไว้ไม่ให้รายงานซ้ำทุกสาย
