@@ -23,8 +23,8 @@ body:not([data-view=video]) footer{background:none}
 @keyframes halo{from{box-shadow:0 0 0 4px #e0453d66}to{box-shadow:0 0 0 18px #e0453d22}}
 /* ระหว่างสายเห็นคนที่คุยอยู่ตลอด ตอนจดใบงานค่อยๆ เปลี่ยนเป็นนั่งพิมพ์ */
 .stage .talk{opacity:0;transition:transform 1.1s ease-in-out,opacity .8s ease-in-out}
-:is([data-state=speaking],[data-state=listening]):not([data-writing])[data-who=prik] #talk-prik,
-:is([data-state=speaking],[data-state=listening]):not([data-writing])[data-who=jelly] #talk-jelly{opacity:1}
+:is([data-state=connecting],[data-state=speaking],[data-state=listening]):not([data-writing])[data-who=prik] #talk-prik,
+:is([data-state=connecting],[data-state=speaking],[data-state=listening]):not([data-writing])[data-who=jelly] #talk-jelly{opacity:1}
 #pick[hidden]{display:none}
 #pick{display:flex;gap:4px;padding:4px;border-radius:999px;background:#0006}
 #pick button{font-size:15px;padding:9px 18px;background:none;opacity:.7}
