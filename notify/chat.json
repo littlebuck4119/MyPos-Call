@@ -1,7 +1,22 @@
 {
   "_note": "เปิด true เมื่อคนนั้นถึงสายที่ 51 แล้ว (แจ้งให้เดฟเปลี่ยน) ปิดชั่วคราวให้ตั้ง false",
-  "enabled": { "prik": false, "jelly": true },
+  "enabled": {
+    "prik": false,
+    "jelly": false
+  },
   "maxPerDay": 3,
-  "holidays": ["2026-12-31", "2027-01-01"],
-  "noCallHours": [[0, 7], [20, 23]]
+  "holidays": [
+    "2026-12-31",
+    "2027-01-01"
+  ],
+  "noCallHours": [
+    [
+      4,
+      9
+    ],
+    [
+      20,
+      23
+    ]
+  ]
 }
