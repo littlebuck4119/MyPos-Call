@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1413';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1413';
-import { makeTitle, createDictation, speak } from './free.js?v=c1413';
-import { presence, recent } from './schedule.js?v=c1413';
-import { createRing } from './ring.js?v=c1413';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1413';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1414';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1414';
+import { makeTitle, createDictation, speak } from './free.js?v=c1414';
+import { presence, recent } from './schedule.js?v=c1414';
+import { createRing } from './ring.js?v=c1414';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1414';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -368,3 +368,20 @@ drawGauge(picked);
   $('decline').addEventListener('click', close);
   $('answer').addEventListener('click', () => { close(); incomingFrom = who; start('video'); });
 })();
+
+// ทดสอบโฟลเดอร์ใบงานโดยไม่ต้องโทร ไม่เสียเครดิต: เปิดด้วย ?setup=files
+if (new URLSearchParams(location.search).get('setup') === 'files') {
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;inset:8px 8px auto 8px;z-index:99;background:#000c;color:#fff;padding:12px;border-radius:12px;font:14px system-ui;max-height:70dvh;overflow:auto;white-space:pre-wrap';
+  panel.innerHTML = '<button id="ft1" style="font-size:16px;padding:8px 12px">ดูรายชื่อไฟล์ใบงาน</button> <button id="ft2" style="font-size:16px;padding:8px 12px">อ่านไฟล์ล่าสุด</button><div id="ftout" style="margin-top:8px"></div>';
+  document.body.append(panel);
+  const out = t => { panel.querySelector('#ftout').textContent = t; };
+  const lastName = text => (text.match(/\n(\S+\.md)/) || [])[1];
+  const list = () => filesTool({ action: 'list' }, r => r.files.length ? `ไฟล์ล่าสุดจากทั้งหมด ${r.total}:\n${r.files.join('\n')}` : 'ยังไม่มีไฟล์ใบงาน');
+  panel.querySelector('#ft1').onclick = async () => { out('กำลังดู…'); out(await list()); };
+  panel.querySelector('#ft2').onclick = async () => {
+    out('กำลังอ่าน…');
+    const name = lastName(await list());
+    out(name ? `${name}\n\n${(await filesTool({ action: 'read', name }, r => r.content))}` : 'ไม่พบไฟล์');
+  };
+}
