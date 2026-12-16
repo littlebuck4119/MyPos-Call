@@ -48,3 +48,13 @@ export function countCall(store = globalThis.localStorage, who = 'prik') {
     return n;
   } catch { return 1; }
 }
+
+// งานที่พริก/เยลลี่รายงานไปแล้ว (เก็บรหัสงาน เช่น เวลาสั่ง) ไว้ไม่ให้รายงานซ้ำทุกสาย
+export function readReported(store = globalThis.localStorage) {
+  try { return JSON.parse(store.getItem('prik_reported') || '[]').filter(x => typeof x === 'string').slice(-40); } catch { return []; }
+}
+export function addReported(ids, store = globalThis.localStorage) {
+  const add = String(ids ?? '').split(/[,\n;、]+/).map(s => s.trim()).filter(Boolean);
+  if (!add.length) return;
+  try { store.setItem('prik_reported', JSON.stringify([...new Set([...readReported(store), ...add])].slice(-40))); } catch {}
+}

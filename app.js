@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1405';
-import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1405';
-import { makeTitle, createDictation, speak } from './free.js?v=c1405';
-import { presence, recent } from './schedule.js?v=c1405';
-import { createRing } from './ring.js?v=c1405';
-import { readMemory, writeMemory, remember, countCall, peekCalls, splitMemory, TAGS } from './memory.js?v=c1405';
+import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1406';
+import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1406';
+import { makeTitle, createDictation, speak } from './free.js?v=c1406';
+import { presence, recent } from './schedule.js?v=c1406';
+import { createRing } from './ring.js?v=c1406';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1406';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -204,7 +204,7 @@ async function start(view) {
     const mem = splitMemory(readMemory());
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_who: PEOPLE[picked].who, prik_greeting: PEOPLE[picked].greeting },
+      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_reported: readReported().join(', ') || 'ยังไม่มี', prik_who: PEOPLE[picked].who, prik_greeting: PEOPLE[picked].greeting },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: {
         save_order: params => saveTool(callId, params),
@@ -215,6 +215,7 @@ async function start(view) {
           showMemory();
         },
         show_person: ({ who }) => { if (mine === attempt) look(who); },
+        mark_reported: ({ jobs }) => addReported(jobs),
       },
       // สลับหน้าตามเสียงที่เริ่มเล่นจริง (ไม่ใช่ตามตัวหนังสือ ที่มาถึงก่อนเสียง)
       onAgentSpeakerChange: voiceId => {
