@@ -10,14 +10,14 @@ self.addEventListener('push', e => {
     renotify: true,
     vibrate: [400, 200, 400, 200, 400, 200, 400],
     actions: [{ action: 'answer', title: '📞 รับสาย' }, { action: 'decline', title: 'ไว้ก่อน' }],
-    data: { who: d.who === 'jelly' ? 'jelly' : 'prik', topic: d.topic || '' },
+    data: { who: d.who === 'jelly' ? 'jelly' : 'prik', topic: d.topic || '', kind: d.kind || '' },
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   if (e.action === 'decline') return;
-  const { who, topic } = e.notification.data || {};
-  const url = `./?from=push&who=${who}&topic=${encodeURIComponent(topic || '')}&t=${Date.now()}`; // t กันหน้าเก่าค้างแคช
+  const { who, topic, kind } = e.notification.data || {};
+  const url = `./?from=push&who=${who}&topic=${encodeURIComponent(topic || '')}${kind === 'chat' ? '&kind=chat' : ''}&t=${Date.now()}`; // t กันหน้าเก่าค้างแคช
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const c = list[0];
     return c ? c.navigate(url).then(x => x.focus()) : clients.openWindow(url);

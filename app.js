@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1421';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1421';
-import { makeTitle, createDictation, speak } from './free.js?v=c1421';
-import { presence, recent } from './schedule.js?v=c1421';
-import { createRing } from './ring.js?v=c1421';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1421';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1422';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1422';
+import { makeTitle, createDictation, speak } from './free.js?v=c1422';
+import { presence, recent } from './schedule.js?v=c1422';
+import { createRing } from './ring.js?v=c1422';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1422';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -27,6 +27,7 @@ const PEOPLE = {
   jelly: { name: 'เยลลี่', who: 'เยลลี่', greeting: '<Jelly>สวัสดีค่ะพี่เติ้ล เยลลี่เองค่ะ มีอะไรให้ลี่ช่วยไหมคะ</Jelly>' },
 };
 let picked = 'prik'; // คนที่โทรหา
+let incomingKind = ''; // 'chat' = เธอโทรมาคุยเล่นเอง ไม่มีเรื่องงาน
 let incomingFrom = null; // ตั้งเมื่อพี่กดรับสายที่เธอโทรเข้ามา ใช้ครั้งเดียวตอนเริ่มสาย
 // คำรับสายเปลี่ยนตามระดับความสนิท (สายที่ n = นับเดิม+1)
 const GREET = {
@@ -49,6 +50,7 @@ const greetFor = who => {
   const line = hit[1][Math.floor(Math.random() * hit[1].length)];
   return who === 'jelly' ? `<Jelly>${line}</Jelly>` : line;
 };
+const CHAT_GREET = { prik: 'พี่เติ้ลคะ น้องพริกว่างพอดีเลยโทรมาคุยเล่นค่ะ', jelly: '<Jelly>พี่เติ้ลคะ เยลลี่ว่างพอดีเลยโทรมาคุยเล่นค่ะ</Jelly>' };
 const PUSH_GREET = { prik: 'พี่เติ้ลคะ น้องพริกโทรมาค่ะ มีเรื่องจะรายงานนิดนึงค่ะ', jelly: '<Jelly>พี่เติ้ลคะ เยลลี่โทรมาค่ะ มีเรื่องจะรายงานนิดนึงค่ะ</Jelly>' };
 // พริกมัดผมวันเว้นวัน นับวันตามกะทำงาน (ตัดวันตอนตีสี่ เวลาไทย) ทรงผมจะได้ไม่เปลี่ยนกลางกะ
 const JELLY_VOICE = '94SpWO3E5QCOpUNn5J05'; // เสียงเยลลี่ (ชมพู่) ใน ElevenLabs
@@ -218,7 +220,7 @@ async function start(view) {
   if ((AI && !AGENT_ID) || !SCRIPT_URL) { note.textContent = 'ยังตั้งค่าไม่ครบ ดูคู่มือติดตั้ง'; return; }
   if (!getPin()) { note.textContent = 'ใส่ PIN ก่อนโทรครับ'; pinBox.focus(); return; }
   note.textContent = '';
-  const fromPush = incomingFrom; incomingFrom = null;
+  const fromPush = incomingFrom; incomingFrom = null; const pushKind = incomingKind; incomingKind = '';
   show('connecting', fromPush ? 'กำลังต่อสาย…' : 'กำลังโทร…');
   if (fromPush) { document.body.dataset.view = view; document.body.dataset.from = 'push'; } // รับสายแล้วขึ้นหน้าวิดีโอเลย
   else ring.start('back'); // สายที่เธอโทรมาเองไม่ต้องมีเสียงรอสาย
@@ -255,7 +257,7 @@ async function start(view) {
     const mem = splitMemory(readMemory());
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_reported: readReported().join(', ') || 'ยังไม่มี', prik_who: PEOPLE[picked].who, prik_greeting: fromPush ? PUSH_GREET[picked] : greetFor(picked) },
+      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_reported: readReported().join(', ') || 'ยังไม่มี', prik_who: PEOPLE[picked].who, prik_greeting: fromPush ? (pushKind === 'chat' ? CHAT_GREET[picked] : PUSH_GREET[picked]) : greetFor(picked) },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: {
         save_order: params => saveTool(callId, params),
@@ -406,7 +408,7 @@ drawGauge(picked);
   const quiet = setTimeout(() => ring.stop(), 45000); // ดังไม่เกิน 45 วินาที
   const close = () => { clearTimeout(quiet); ring.stop(); box.hidden = true; history.replaceState(null, '', location.pathname); };
   $('decline').addEventListener('click', close);
-  $('answer').addEventListener('click', () => { close(); incomingFrom = who; start('video'); });
+  $('answer').addEventListener('click', () => { close(); incomingFrom = who; incomingKind = q.get('kind') === 'chat' ? 'chat' : ''; start('video'); });
 })();
 
 // ทดสอบโฟลเดอร์ใบงานโดยไม่ต้องโทร ไม่เสียเครดิต: เปิดด้วย ?setup=files

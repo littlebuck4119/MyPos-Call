@@ -1,0 +1,19 @@
+name: chat-call
+on:
+  schedule:
+    - cron: '17 * * * *' # ทุกชั่วโมง นาทีที่ 17 (UTC) สคริปต์เช็กเวลาไทยและแผนของวันเอง
+  workflow_dispatch:
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save web-push@3
+      - run: |
+          ITEMS="$(node scripts/chat-plan.mjs)"
+          echo "plan: $ITEMS"
+          if [ "$ITEMS" != "[]" ]; then PUSH_ITEMS="$ITEMS" node scripts/send-push.mjs; fi
+        env:
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
