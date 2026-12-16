@@ -8,7 +8,7 @@ header strong{font-size:26px}
 header span{opacity:.75}
 footer{padding-bottom:max(32px,env(safe-area-inset-bottom))}
 /* คลิปหน้าใหญ่ของแต่ละคน ซ้อนกัน เฟดสลับตามคนที่คุยและตอนพูด */
-.stage{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.stage{position:absolute;inset:0;overflow:hidden;visibility:hidden;pointer-events:none}
 .clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .5s ease-in-out}
 .clip.talk{z-index:2}
 /* ตอนจดงาน: คลิปมุมกว้างสองคนนั่งพิมพ์ เลื่อนไปหาคนที่คุยอยู่ */
