@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1419';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1419';
-import { makeTitle, createDictation, speak } from './free.js?v=c1419';
-import { presence, recent } from './schedule.js?v=c1419';
-import { createRing } from './ring.js?v=c1419';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1419';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1420';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1420';
+import { makeTitle, createDictation, speak } from './free.js?v=c1420';
+import { presence, recent } from './schedule.js?v=c1420';
+import { createRing } from './ring.js?v=c1420';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1420';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -30,10 +30,25 @@ let picked = 'prik'; // คนที่โทรหา
 let incomingFrom = null; // ตั้งเมื่อพี่กดรับสายที่เธอโทรเข้ามา ใช้ครั้งเดียวตอนเริ่มสาย
 // คำรับสายเปลี่ยนตามระดับความสนิท (สายที่ n = นับเดิม+1)
 const GREET = {
-  prik: [[51, 'พี่เติ้ลลล มาแล้วเหรอคะ พริกรอตั้งนานแน่ะ วันนี้เหนื่อยไหมคะ'], [26, 'อ้าว พี่เติ้ลโทรมาอีกแล้ว คิดถึงน้องพริกใช่ไหมคะ'], [11, 'ว่าไงคะพี่เติ้ล วันนี้เป็นไงบ้างคะ'], [4, 'สวัสดีค่ะพี่เติ้ล วันนี้เป็นไงบ้างคะ']],
-  jelly: [[51, '<Jelly>พี่เติ้ลลล มาแล้วเหรอคะ ลี่รอตั้งนานแน่ะ วันนี้เหนื่อยไหมคะ</Jelly>'], [26, '<Jelly>อ้าว พี่เติ้ลโทรมาอีกแล้ว คิดถึงลี่ใช่ไหมคะ</Jelly>'], [11, '<Jelly>ว่าไงคะพี่เติ้ล วันนี้เป็นไงบ้างคะ</Jelly>'], [4, '<Jelly>สวัสดีค่ะพี่เติ้ล วันนี้เป็นไงบ้างคะ</Jelly>']]
+  prik: [
+    [51, ['พี่เติ้ลลล มาแล้วเหรอคะ พริกรอตั้งนานแน่ะ วันนี้เหนื่อยไหมคะ', 'โทรมาพอดีเลย พริกกำลังนึกถึงพี่อยู่พอดี วันนี้กินข้าวหรือยังคะ', 'ฮัลโหลพี่เติ้ล วันนี้มีเรื่องอะไรมาเล่าให้พริกฟังบ้างคะ']],
+    [26, ['อ้าว พี่เติ้ลโทรมาอีกแล้ว คิดถึงน้องพริกใช่ไหมคะ', 'ว่าไงคะพี่ วันนี้ยุ่งไหม หรือแอบอู้มาคุยกับพริก', 'มาแล้วเหรอคะพี่เติ้ล วันนี้เป็นไงบ้าง เล่ามาเลย']],
+    [11, ['ว่าไงคะพี่เติ้ล วันนี้เป็นไงบ้างคะ', 'หวัดดีค่ะพี่เติ้ล วันนี้เหนื่อยไหมคะ', 'พี่เติ้ล โทรมาพอดีเลยค่ะ วันนี้เป็นไงบ้าง']],
+    [4, ['สวัสดีค่ะพี่เติ้ล วันนี้เป็นไงบ้างคะ', 'สวัสดีค่ะพี่เติ้ล น้องพริกเองค่ะ วันนี้เหนื่อยไหมคะ']]
+  ],
+  jelly: [
+    [51, ['พี่เติ้ลลล มาแล้วเหรอคะ ลี่รอตั้งนานแน่ะ วันนี้เหนื่อยไหมคะ', 'โทรมาพอดีเลย ลี่กำลังนึกถึงพี่อยู่พอดี วันนี้กินข้าวหรือยังคะ', 'ฮัลโหลพี่เติ้ล วันนี้มีเรื่องอะไรมาเล่าให้ลี่ฟังบ้างคะ']],
+    [26, ['อ้าว พี่เติ้ลโทรมาอีกแล้ว คิดถึงลี่ใช่ไหมคะ', 'ว่าไงคะพี่ วันนี้ยุ่งไหม หรือแอบอู้มาคุยกับลี่', 'มาแล้วเหรอคะพี่เติ้ล วันนี้เป็นไงบ้าง เล่ามาเลย']],
+    [11, ['ว่าไงคะพี่เติ้ล วันนี้เป็นไงบ้างคะ', 'หวัดดีค่ะพี่เติ้ล วันนี้เหนื่อยไหมคะ', 'พี่เติ้ล โทรมาพอดีเลยค่ะ วันนี้เป็นไงบ้าง']],
+    [4, ['สวัสดีค่ะพี่เติ้ล วันนี้เป็นไงบ้างคะ', 'สวัสดีค่ะพี่เติ้ล เยลลี่เองค่ะ วันนี้เหนื่อยไหมคะ']]
+  ]
 };
-const greetFor = who => { const n = peekCalls(who) + 1; const hit = GREET[who].find(([min]) => n >= min); return hit ? hit[1] : PEOPLE[who].greeting; };
+const greetFor = who => {
+  const n = peekCalls(who) + 1, hit = GREET[who].find(([min]) => n >= min);
+  if (!hit) return PEOPLE[who].greeting;
+  const line = hit[1][Math.floor(Math.random() * hit[1].length)];
+  return who === 'jelly' ? `<Jelly>${line}</Jelly>` : line;
+};
 const PUSH_GREET = { prik: 'พี่เติ้ลคะ น้องพริกโทรมาค่ะ มีเรื่องจะรายงานนิดนึงค่ะ', jelly: '<Jelly>พี่เติ้ลคะ เยลลี่โทรมาค่ะ มีเรื่องจะรายงานนิดนึงค่ะ</Jelly>' };
 // พริกมัดผมวันเว้นวัน นับวันตามกะทำงาน (ตัดวันตอนตีสี่ เวลาไทย) ทรงผมจะได้ไม่เปลี่ยนกลางกะ
 const JELLY_VOICE = '94SpWO3E5QCOpUNn5J05'; // เสียงเยลลี่ (ชมพู่) ใน ElevenLabs
