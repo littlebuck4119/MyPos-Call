@@ -1,8 +1,8 @@
-import { AGENT_ID, SCRIPT_URL } from './config.js?v=b1216a';
-import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=b1216a';
-import { makeTitle, createDictation, speak } from './free.js?v=b1216a';
-import { presence, recent } from './schedule.js?v=b1216a';
-import { readMemory, writeMemory, remember, countCall, splitMemory, TAGS } from './memory.js?v=b1216a';
+import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1404';
+import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1404';
+import { makeTitle, createDictation, speak } from './free.js?v=c1404';
+import { presence, recent } from './schedule.js?v=c1404';
+import { readMemory, writeMemory, remember, countCall, peekCalls, splitMemory, TAGS } from './memory.js?v=c1404';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -46,6 +46,8 @@ const askPin = () => { pinBox.hidden = !!getPin(); };
 
 // attempt เปลี่ยนทุกครั้งที่โทรหรือยกเลิก เพื่อทิ้งผลของการโทรที่ถูกยกเลิกแล้ว
 let call = null, timers = [], dialing = false, attempt = 0;
+// ปิดบัญชีเวลาพูดของสายที่กำลังคุย (ตั้งตอนรับสาย เรียกครั้งเดียวตอนจบสาย)
+let finish = null;
 // สถานะของโหมดฟรี: dictation ระหว่างฟัง, draftId เมื่อมีใบงานค้างบนจอ
 let dictation = null, draftId = '';
 
@@ -59,6 +61,9 @@ function show(state, text) {
 }
 
 function ended(message) {
+  const settle = finish;
+  finish = null;
+  settle?.();
   timers.forEach(clearInterval);
   timers = [];
   call = null;
@@ -185,13 +190,17 @@ async function start(view) {
   // คำทักอาจเริ่มพูดก่อน startSession คืนค่า จึงจำสถานะล่าสุดไว้ ไม่เขียนทับ
   let talking = 'listening';
   let heard = false; // เคยได้รับเหตุการณ์เปลี่ยนเสียงจาก SDK แล้วหรือยัง
+  // จับเวลาที่แต่ละคนพูดจริง ไว้นับสายให้คนที่พูดนานกว่า
+  const talk = { prik: 0, jelly: 0 };
+  let speaker = null, since = 0, lastWho = picked;
+  const tick = next => { const t = Date.now(); if (speaker) talk[speaker] += t - since; speaker = next; since = t; };
   try {
     const { Conversation } = await import(SDK);
     if (mine !== attempt) return;
     const mem = splitMemory(readMemory());
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: countCall(undefined, picked), prik_who: PEOPLE[picked].who, prik_greeting: PEOPLE[picked].greeting },
+      dynamicVariables: { prik_now: now.when, prik_activity: picked === 'prik' ? `${now.activity} (วันนี้${TAIL ? 'มัดผมหางม้า' : 'ปล่อยผม'})` : now.activity, prik_memory: mem.shared || 'ยังไม่มี', prik_self_prik: mem.prik || 'ยังไม่มี', prik_self_jelly: mem.jelly || 'ยังไม่มี', prik_recent: recent(new Date(), picked), prik_calls: peekCalls('prik') + 1, jelly_calls: peekCalls('jelly') + 1, prik_who: PEOPLE[picked].who, prik_greeting: PEOPLE[picked].greeting },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: {
         save_order: params => saveTool(callId, params),
@@ -206,15 +215,21 @@ async function start(view) {
       // สลับหน้าตามเสียงที่เริ่มเล่นจริง (ไม่ใช่ตามตัวหนังสือ ที่มาถึงก่อนเสียง)
       onAgentSpeakerChange: voiceId => {
         heard = true;
-        if (mine === attempt) look(voiceId === JELLY_VOICE ? 'jelly' : 'prik');
+        lastWho = voiceId === JELLY_VOICE ? 'jelly' : 'prik';
+        if (mine !== attempt) return;
+        if (talking === 'speaking') tick(lastWho);
+        look(lastWho);
       },
       // สำรอง: ถ้า SDK ไม่ส่งเหตุการณ์เปลี่ยนเสียงเลย ให้ดูจากแท็ก <Jelly> ในข้อความเหมือนเดิม
       onMessage: ({ source, message }) => {
         if (heard || source !== 'ai' || mine !== attempt || !String(message).trim()) return;
-        look(/<Jelly>/i.test(message) ? 'jelly' : 'prik');
+        lastWho = /<Jelly>/i.test(message) ? 'jelly' : 'prik';
+        if (talking === 'speaking') tick(lastWho);
+        look(lastWho);
       },
       onModeChange: ({ mode }) => {
         talking = mode === 'speaking' ? 'speaking' : 'listening';
+        if (mine === attempt) tick(talking === 'speaking' ? lastWho : null);
         if (mine === attempt) document.body.dataset.state = talking;
       },
       onDisconnect: () => { if (mine === attempt) ended('สายถูกตัด'); },
@@ -223,6 +238,12 @@ async function start(view) {
     if (mine !== attempt || !session.isOpen()) { await session.endSession(); return; }
     call = session;
     dialing = false;
+    // จบสายแล้วบวกให้คนที่พูดนานกว่า เท่ากันหรือไม่มีใครพูดให้ตกเป็นของคนที่กดโทร
+    const dialed = picked;
+    finish = () => {
+      tick(null);
+      countCall(undefined, talk.jelly > talk.prik ? 'jelly' : talk.prik > talk.jelly ? 'prik' : dialed);
+    };
   } catch (err) {
     console.error(err);
     if (mine === attempt) ended(err && err.name === 'NotAllowedError' ? 'กรุณาอนุญาตให้ใช้ไมโครโฟน' : 'โทรไม่ติด ลองใหม่อีกครั้ง');
@@ -243,6 +264,9 @@ async function hangUp(message) {
   ended(message);
   try { await active?.endSession(); } catch (err) { console.error(err); }
 }
+
+// ปิดแท็บกลางสายก็ยังนับ
+addEventListener('pagehide', () => { const settle = finish; finish = null; settle?.(); });
 
 pickButtons.forEach(b => b.addEventListener('click', () => pick(b.dataset.pick)));
 $('pick').hidden = !AI; // โหมดฟรีมีแต่พริก

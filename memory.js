@@ -34,6 +34,11 @@ export function splitMemory(text) {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join('\n')]));
 }
 
+// อ่านตัวนับโดยไม่บวก (ใช้บอกเอเจนต์ว่าสายนี้จะเป็นสายที่เท่าไร)
+export function peekCalls(who = 'prik', store = globalThis.localStorage) {
+  try { return Number(store.getItem(who === 'jelly' ? 'prik_calls_jelly' : 'prik_calls')) || 0; } catch { return 0; }
+}
+
 // นับสายที่คุยกัน ใช้ปรับความสนิท นับแยกตามคน (พริกใช้ตัวนับเดิม)
 export function countCall(store = globalThis.localStorage, who = 'prik') {
   const key = who === 'jelly' ? 'prik_calls_jelly' : 'prik_calls';
