@@ -381,7 +381,10 @@ if (new URLSearchParams(location.search).get('setup') === 'files') {
   panel.querySelector('#ft1').onclick = async () => { out('กำลังดู…'); out(await list()); };
   panel.querySelector('#ft2').onclick = async () => {
     out('กำลังอ่าน…');
-    const name = lastName(await list());
-    out(name ? `${name}\n\n${(await filesTool({ action: 'read', name }, r => r.content))}` : 'ไม่พบไฟล์');
+    try {
+      const name = lastName(await list());
+      const body = name ? await filesTool({ action: 'read', name }, r => r.content) : '';
+      out(name ? `${name}\n\n${body}` : 'ไม่พบไฟล์');
+    } catch (e) { out('ผิดพลาด: ' + (e.message || e)); }
   };
 }
