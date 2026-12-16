@@ -6,11 +6,16 @@ self.addEventListener('push', e => {
     body: d.body || 'มีเรื่องจะรายงานค่ะ',
     icon: 'icon-192.png',
     tag: 'call',
+    requireInteraction: true, // ค้างไว้จนกว่าจะแตะ ไม่หายเอง
+    renotify: true,
+    vibrate: [400, 200, 400, 200, 400, 200, 400],
+    actions: [{ action: 'answer', title: '📞 รับสาย' }, { action: 'decline', title: 'ไว้ก่อน' }],
     data: { who: d.who === 'jelly' ? 'jelly' : 'prik', topic: d.topic || '' },
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  if (e.action === 'decline') return;
   const { who, topic } = e.notification.data || {};
   const url = `./?from=push&who=${who}&topic=${encodeURIComponent(topic || '')}`;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
