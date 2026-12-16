@@ -20,6 +20,21 @@ const box = $('command'), more = $('more'), cancel = $('cancel');
 const memo = $('memo'), memoText = $('memoText');
 const showMemory = () => { memoText.value = readMemory(); };
 
+const PEOPLE = {
+  prik: { name: 'น้องพริก', who: 'พริก', greeting: 'สวัสดีค่ะพี่เติ้ล น้องพริกเองค่ะ มีงานอะไรให้ทำไหมคะ' },
+  jelly: { name: 'เยลลี่', who: 'เยลลี่', greeting: '<Jelly>สวัสดีค่ะพี่เติ้ล เยลลี่เองค่ะ มีอะไรให้ลี่ช่วยไหมคะ</Jelly>' },
+};
+let picked = 'prik'; // คนที่โทรหา
+const pickButtons = document.querySelectorAll('[data-pick]');
+// เลื่อนกล้องไปหาคนนี้ (ระหว่างสาย agent สั่งผ่าน show_person)
+const look = who => { if (PEOPLE[who]) document.body.dataset.who = who; };
+function pick(who) {
+  picked = who;
+  look(who);
+  $('name').textContent = PEOPLE[who].name;
+  pickButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === who));
+}
+
 let memoryPin = '';
 const getPin = () => { try { return localStorage.getItem('pin') || memoryPin; } catch { return memoryPin; } };
 const setPin = v => { memoryPin = v; try { v ? localStorage.setItem('pin', v) : localStorage.removeItem('pin'); } catch {} };
@@ -52,6 +67,7 @@ function ended(message) {
   box.hidden = more.hidden = cancel.hidden = true;
   button.disabled = false;
   document.body.dataset.view = 'voice';
+  look(picked);
   show('idle', 'พร้อมรับสาย');
   if (message) note.textContent = message;
   askPin();
@@ -140,7 +156,7 @@ async function start(view) {
   if (!now.answers) { // ไม่ต่อ AI จึงไม่เสียเครดิต
     timers.push(setTimeout(() => {
       if (mine !== attempt) return;
-      ended(`📵 น้องพริกไม่รับสาย: ${now.away}`);
+      ended(`📵 ${PEOPLE[picked].name}ไม่รับสาย: ${now.away}`);
       leave.hidden = false;
     }, RING_MS));
     return;
@@ -161,11 +177,12 @@ async function start(view) {
     if (mine !== attempt) return;
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: now.activity, prik_memory: readMemory() || 'ยังไม่มี', prik_recent: recent(), prik_calls: countCall() },
+      dynamicVariables: { prik_now: now.when, prik_activity: now.activity, prik_memory: readMemory() || 'ยังไม่มี', prik_recent: recent(), prik_calls: countCall(), prik_who: PEOPLE[picked].who, prik_greeting: PEOPLE[picked].greeting },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: {
         save_order: params => saveTool(callId, params),
         remember: ({ note: fact }) => { remember(fact); showMemory(); },
+        show_person: ({ who }) => { if (mine === attempt) look(who); },
       },
       onModeChange: ({ mode }) => {
         talking = mode === 'speaking' ? 'speaking' : 'listening';
@@ -198,6 +215,8 @@ async function hangUp(message) {
   try { await active?.endSession(); } catch (err) { console.error(err); }
 }
 
+pickButtons.forEach(b => b.addEventListener('click', () => pick(b.dataset.pick)));
+$('pick').hidden = !AI; // โหมดฟรีมีแต่พริก
 more.addEventListener('click', listen);
 // ฝากงานตอนน้องไม่รับสาย ใช้โหมดฟรี
 leave.addEventListener('click', () => {

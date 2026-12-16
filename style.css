@@ -7,26 +7,33 @@ header,footer{display:flex;flex-direction:column;align-items:center;gap:8px;padd
 header strong{font-size:26px}
 header span{opacity:.75}
 footer{padding-bottom:max(32px,env(safe-area-inset-bottom))}
-.stage,.stage video{position:absolute;inset:0;width:100%;height:100%}
-.stage{visibility:hidden;background:url(nong-prik-halfbody.jpg) 52% top/cover}
-.stage video{object-fit:cover;object-position:52% top}
+/* คลิปกว้างมีสองคน เลื่อนภาพไปหาคนที่คุยอยู่ (พริกอยู่ราว 25% เยลลี่ 73.4% ของความกว้าง) */
+.stage{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.stage video{position:absolute;left:50%;top:0;height:100%;width:auto;aspect-ratio:16/9;min-width:230%;object-fit:cover;object-position:top;transform:translateX(-25%);transition:transform 1.1s ease-in-out}
+[data-who=jelly] .stage video{transform:translateX(-73.4%)}
 [data-view=video] .stage{visibility:visible}
 [data-view=video] .avatar{display:none}
-.avatar{width:180px;height:180px;border-radius:50%;margin-bottom:12px;background:url(nong-prik-halfbody.jpg) 54% 12%/220%}
+.avatar{width:180px;height:180px;border-radius:50%;margin-bottom:12px;background:url(prik.jpg) center/cover}
+[data-who=jelly] .avatar{background-image:url(jelly.jpg)}
 body:not([data-view=video]) header{padding-top:12dvh;background:none}
 body:not([data-view=video]) footer{background:none}
 [data-state=listening] .avatar{box-shadow:0 0 0 4px #4ade80}
 [data-state=speaking] .avatar{animation:halo .45s ease-in-out infinite alternate}
 @keyframes halo{from{box-shadow:0 0 0 4px #e0453d66}to{box-shadow:0 0 0 18px #e0453d22}}
-#talk{opacity:0;transition:opacity .2s}
-[data-state=speaking] #talk{opacity:1}
+.stage .talk{opacity:0;transition:transform 1.1s ease-in-out,opacity .2s}
+[data-state=speaking][data-who=prik] #talk-prik,[data-state=speaking][data-who=jelly] #talk-jelly{opacity:1}
+#pick[hidden]{display:none}
+#pick{display:flex;gap:4px;padding:4px;border-radius:999px;background:#0006}
+#pick button{font-size:15px;padding:9px 18px;background:none;opacity:.7}
+#pick button[aria-pressed=true]{background:#4b5566;opacity:1}
+body:not([data-state=idle]) #pick{display:none}
 header,footer{position:relative;text-shadow:0 1px 4px #000}
 header{background:linear-gradient(#000a,#0000)}
 footer{background:linear-gradient(#0000,#000c 45%)}
 [data-state=connecting] .call{animation:ring 1s ease-in-out infinite alternate}
 [data-view=video][data-state=listening] .call{border-color:#4ade80}
 @keyframes ring{from{border-color:#e0453d33}to{border-color:#e0453d}}
-@media (prefers-reduced-motion:reduce){.call,.avatar{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.call,.avatar{animation:none!important}.stage video{transition:none!important}}
 form{display:flex;flex-direction:column;gap:8px;align-items:center}
 input{font:inherit;padding:10px 16px;border-radius:999px;border:0;text-align:center;width:260px}
 input[hidden]{display:none}
