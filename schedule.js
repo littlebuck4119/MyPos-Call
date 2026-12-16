@@ -43,3 +43,14 @@ export function presence(date = new Date()) {
     : 'วันนี้วันหยุดค่ะ ฝากงานไว้ได้นะคะ';
   return { when, answers: false, activity: 'ไม่ได้อยู่ในเวลางาน', away };
 }
+
+// กิจกรรมที่ทำไปแล้วใน 8 ชม.ล่าสุด คิดย้อนจากตารางเดียวกัน จึงตรงกับที่เคยบอกตอนรับ/ไม่รับสาย
+export function recent(date = new Date()) {
+  const seen = new Map();
+  const current = presence(date).activity;
+  for (let back = 8 * 60; back > 0; back -= 5) {
+    const p = presence(new Date(date.getTime() - back * 60 * 1000));
+    if (SLOTS.some(s => s.activity.includes(p.activity)) && p.activity !== current && !seen.has(p.activity)) seen.set(p.activity, p.when.split(' ').pop());
+  }
+  return [...seen].map(([activity, at]) => `ราว ${at} ${activity}`).join(', ') || 'นั่งทำงานอยู่ ยังไม่ได้ลุกไปไหน';
+}

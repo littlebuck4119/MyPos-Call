@@ -1,8 +1,8 @@
 import { AGENT_ID, SCRIPT_URL } from './config.js';
 import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js';
 import { makeTitle, createDictation, speak } from './free.js';
-import { presence } from './schedule.js';
-import { readMemory, writeMemory, remember } from './memory.js';
+import { presence, recent } from './schedule.js';
+import { readMemory, writeMemory, remember, countCall } from './memory.js';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -125,7 +125,7 @@ function greet(mine, view) {
   show('speaking', 'น้องพริกรับสายแล้ว');
   cancel.hidden = false;
   // พูดทักให้จบก่อนเปิดไมค์ ไม่งั้นไมค์จะได้ยินเสียงตัวเอง
-  speak(synth, window.SpeechSynthesisUtterance, 'สวัสดีค่ะ มีงานอะไรให้จดคะ', () => { if (mine === attempt) listen(); });
+  speak(synth, window.SpeechSynthesisUtterance, 'สวัสดีค่ะ มีงานอะไรให้ทำไหมคะ', () => { if (mine === attempt) listen(); });
 }
 
 // ---------- ทั้งสองโหมด ----------
@@ -161,7 +161,7 @@ async function start(view) {
     if (mine !== attempt) return;
     const session = await Conversation.startSession({
       agentId: AGENT_ID,
-      dynamicVariables: { prik_now: now.when, prik_activity: now.activity, prik_memory: readMemory() || 'ยังไม่มี' },
+      dynamicVariables: { prik_now: now.when, prik_activity: now.activity, prik_memory: readMemory() || 'ยังไม่มี', prik_recent: recent(), prik_calls: countCall() },
       connectionType: 'websocket', // ส่ง Origin ของหน้าเว็บ ให้ผ่านรายการโดเมนที่อนุญาต
       clientTools: {
         save_order: params => saveTool(callId, params),

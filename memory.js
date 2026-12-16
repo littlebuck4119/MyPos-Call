@@ -22,3 +22,12 @@ export function remember(note, date = new Date(), store = globalThis.localStorag
   const day = new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10); // วันตามเวลาไทย
   return writeMemory(`${old}\n${day} ${text}`, store);
 }
+
+// นับสายที่คุยกัน ใช้ปรับความสนิท
+export function countCall(store = globalThis.localStorage) {
+  try {
+    const n = (Number(store.getItem('prik_calls')) || 0) + 1;
+    store.setItem('prik_calls', String(n));
+    return n;
+  } catch { return 1; }
+}
