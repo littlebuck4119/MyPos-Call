@@ -7,24 +7,26 @@ header,footer{display:flex;flex-direction:column;align-items:center;gap:8px;padd
 header strong{font-size:26px}
 header span{opacity:.75}
 footer{padding-bottom:max(32px,env(safe-area-inset-bottom))}
-/* คลิปกว้างมีสองคน เลื่อนภาพไปหาคนที่คุยอยู่ (พริกอยู่ราว 25% เยลลี่ 73.4% ของความกว้าง) */
+/* คลิปหน้าใหญ่ของแต่ละคน ซ้อนกัน เฟดสลับตามคนที่คุยและตอนพูด */
 .stage{position:absolute;inset:0;overflow:hidden;visibility:hidden}
-.stage video{position:absolute;left:50%;top:0;height:100%;width:auto;aspect-ratio:16/9;min-width:230%;object-fit:cover;object-position:top;transform:translateX(-25%);transition:transform 1.1s ease-in-out}
-[data-who=jelly] .stage video{transform:translateX(-73.4%)}
+.clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .5s ease-in-out}
+.clip.talk{z-index:2}
+/* ตอนจดงาน: คลิปมุมกว้างสองคนนั่งพิมพ์ เลื่อนไปหาคนที่คุยอยู่ */
+#typing{position:absolute;z-index:3;left:50%;top:0;height:100%;width:auto;aspect-ratio:16/9;min-width:230%;object-fit:cover;object-position:top;transform:translateX(-25%);opacity:0;transition:opacity .5s ease-in-out}
+[data-who=jelly] #typing{transform:translateX(-73.4%)}
 [data-view=video] .stage{visibility:visible}
 [data-view=video] .avatar{display:none}
-.avatar{width:180px;height:180px;border-radius:50%;margin-bottom:12px;background:url(prik.jpg) center/cover}
-[data-who=jelly] .avatar{background-image:url(jelly.jpg)}
-[data-hair=tail][data-who=prik] .avatar{background-image:url(prik-tail.jpg)}
+.avatar{width:180px;height:180px;border-radius:50%;margin-bottom:12px;background:url(nong-prik-halfbody.jpg) center top/cover}
+[data-who=jelly] .avatar{background-image:url(jelly-photo.jpg)}
 body:not([data-view=video]) header{padding-top:12dvh;background:none}
 body:not([data-view=video]) footer{background:none}
 [data-state=listening] .avatar{box-shadow:0 0 0 4px #4ade80}
 [data-state=speaking] .avatar{animation:halo .45s ease-in-out infinite alternate}
 @keyframes halo{from{box-shadow:0 0 0 4px #e0453d66}to{box-shadow:0 0 0 18px #e0453d22}}
-/* ระหว่างสายเห็นคนที่คุยอยู่ตลอด ตอนจดใบงานค่อยๆ เปลี่ยนเป็นนั่งพิมพ์ */
-.stage .talk{opacity:0;transition:transform 1.1s ease-in-out,opacity .8s ease-in-out}
-:is([data-state=connecting],[data-state=speaking],[data-state=listening]):not([data-writing])[data-who=prik] #talk-prik,
-:is([data-state=connecting],[data-state=speaking],[data-state=listening]):not([data-writing])[data-who=jelly] #talk-jelly{opacity:1}
+/* นั่งเฉยของคนที่คุยอยู่เป็นฐาน ตอนพูดเฟดไปคลิปพูด ตอนจดงานเฟดไปคลิปพิมพ์ */
+[data-view=video][data-who=prik] #prik-idle,[data-view=video][data-who=jelly] #jelly-idle{opacity:1}
+[data-state=speaking][data-who=prik] #prik-talk,[data-state=speaking][data-who=jelly] #jelly-talk{opacity:1}
+[data-writing] #typing{opacity:1}
 #pick[hidden]{display:none}
 #pick{display:flex;gap:4px;padding:4px;border-radius:999px;background:#0006}
 #pick button{font-size:15px;padding:9px 18px;background:none;opacity:.7}

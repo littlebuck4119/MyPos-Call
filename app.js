@@ -26,15 +26,11 @@ const PEOPLE = {
 };
 let picked = 'prik'; // คนที่โทรหา
 // พริกมัดผมวันเว้นวัน นับวันตามกะทำงาน (ตัดวันตอนตีสี่ เวลาไทย) ทรงผมจะได้ไม่เปลี่ยนกลางกะ
-const TAIL = Math.floor((Date.now() + 3 * 3600e3) / 86400e3) % 2 === 1;
-if (TAIL) {
-  document.body.dataset.hair = 'tail';
-  document.querySelectorAll('.stage video').forEach(v => { v.src = v.getAttribute('src').replace('.mp4', '-tail.mp4'); });
-  $('idle').poster = 'duo-tail.jpg';
-}
+const TAIL = true; // คลิปพริกต้นฉบับมัดผมหางม้า
+document.body.dataset.hair = 'tail';
 const pickButtons = document.querySelectorAll('[data-pick]');
 // เลื่อนกล้องไปหาคนนี้ (ระหว่างสาย agent สั่งผ่าน show_person)
-const look = who => { if (PEOPLE[who]) document.body.dataset.who = who; };
+const look = who => { if (PEOPLE[who]) { document.body.dataset.who = who; $('name').textContent = PEOPLE[who].name; } };
 function pick(who) {
   picked = who;
   look(who);
@@ -52,11 +48,6 @@ let call = null, timers = [], dialing = false, attempt = 0;
 // สถานะของโหมดฟรี: dictation ระหว่างฟัง, draftId เมื่อมีใบงานค้างบนจอ
 let dictation = null, draftId = '';
 
-// ปากขยับเฉพาะตอนพูด: ตอนฟังหยุดภาพคลิปพูดไว้ พอพูดต่อก็เล่นต่อ
-new MutationObserver(() => {
-  const still = document.body.dataset.state === 'listening';
-  document.querySelectorAll('.talk').forEach(v => { try { still ? v.pause() : v.play().catch(() => {}); } catch {} });
-}).observe(document.body, { attributes: true, attributeFilter: ['data-state'] });
 
 function show(state, text) {
   document.body.dataset.state = state;
