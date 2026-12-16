@@ -52,6 +52,12 @@ let call = null, timers = [], dialing = false, attempt = 0;
 // สถานะของโหมดฟรี: dictation ระหว่างฟัง, draftId เมื่อมีใบงานค้างบนจอ
 let dictation = null, draftId = '';
 
+// ปากขยับเฉพาะตอนพูด: ตอนฟังหยุดภาพคลิปพูดไว้ พอพูดต่อก็เล่นต่อ
+new MutationObserver(() => {
+  const still = document.body.dataset.state === 'listening';
+  document.querySelectorAll('.talk').forEach(v => { try { still ? v.pause() : v.play().catch(() => {}); } catch {} });
+}).observe(document.body, { attributes: true, attributeFilter: ['data-state'] });
+
 function show(state, text) {
   document.body.dataset.state = state;
   status.textContent = text;
