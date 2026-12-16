@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1422';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1422';
-import { makeTitle, createDictation, speak } from './free.js?v=c1422';
-import { presence, recent } from './schedule.js?v=c1422';
-import { createRing } from './ring.js?v=c1422';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1422';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1423';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1423';
+import { makeTitle, createDictation, speak } from './free.js?v=c1423';
+import { presence, recent } from './schedule.js?v=c1423';
+import { createRing } from './ring.js?v=c1423';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1423';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -250,6 +250,15 @@ async function start(view) {
   // จับเวลาที่แต่ละคนพูดจริง ไว้นับสายให้คนที่พูดนานกว่า
   const talk = { prik: 0, jelly: 0 };
   let speaker = null, since = 0, lastWho = picked;
+  let evtAt = 0, plan = [], timers = [];
+  const clearPlan = () => { timers.forEach(clearTimeout); timers = []; plan = []; };
+  const setWho = who => { if (mine !== attempt) return; lastWho = who; if (talking === 'speaking') tick(who); look(who); };
+  const runPlan = () => {
+    const segs = plan; plan = []; timers.forEach(clearTimeout); timers = [];
+    let at = 0;
+    for (const s of segs) { timers.push(setTimeout(() => setWho(s.who), at)); at += s.ms; }
+    timers.push(setTimeout(() => { timers = []; }, at));
+  };
   const tick = next => { const t = Date.now(); if (speaker) talk[speaker] += t - since; speaker = next; since = t; };
   try {
     const { Conversation } = await import(SDK);
@@ -275,7 +284,7 @@ async function start(view) {
       },
       // สลับหน้าตามเสียงที่เริ่มเล่นจริง (ไม่ใช่ตามตัวหนังสือ ที่มาถึงก่อนเสียง)
       onAgentSpeakerChange: voiceId => {
-        heard = true;
+        heard = true; evtAt = Date.now(); clearPlan();
         lastWho = voiceId === JELLY_VOICE ? 'jelly' : 'prik';
         if (mine !== attempt) return;
         if (talking === 'speaking') tick(lastWho);
@@ -283,13 +292,15 @@ async function start(view) {
       },
       // สำรอง: ถ้า SDK ไม่ส่งเหตุการณ์เปลี่ยนเสียงเลย ให้ดูจากแท็ก <Jelly> ในข้อความเหมือนเดิม
       onMessage: ({ source, message }) => {
-        if (heard || source !== 'ai' || mine !== attempt || !String(message).trim()) return;
-        lastWho = /<Jelly>/i.test(message) ? 'jelly' : 'prik';
-        if (talking === 'speaking') tick(lastWho);
-        look(lastWho);
+        if (source !== 'ai' || mine !== attempt || !String(message).trim()) return;
+        if (Date.now() - evtAt < 20000) return; // เซิร์ฟเวอร์ยังส่งเหตุการณ์เปลี่ยนเสียงอยู่ ใช้อันนั้น
+        // สำรอง: แบ่งข้อความเป็นช่วงของแต่ละคน แล้วสลับหน้าตามเวลาพูดโดยประมาณ (ข้อความมาก่อนเสียง)
+        plan = segments(message);
+        if (talking === 'speaking') runPlan();
       },
       onModeChange: ({ mode }) => {
         talking = mode === 'speaking' ? 'speaking' : 'listening';
+        if (talking === 'speaking' && plan.length && !timers.length) runPlan();
         if (mine === attempt) tick(talking === 'speaking' ? lastWho : null);
         if (mine === attempt) document.body.dataset.state = talking;
       },
@@ -446,4 +457,14 @@ if (new URLSearchParams(location.search).get('setup') === 'calls') {
   document.body.append(note);
   drawGauge(picked);
   setTimeout(() => { history.replaceState(null, '', location.pathname); }, 100);
+}
+
+// แบ่งข้อความเป็นช่วง [{who, ms}] ตามแท็ก <Jelly> เวลาพูดประมาณจากจำนวนตัวอักษร (ไทยราว 14 ตัว/วินาที)
+export function segments(msg) {
+  const out = [], re = /<Jelly>([\s\S]*?)(?:<\/Jelly>|$)/gi;
+  let last = 0, m;
+  const push = (who, text) => { const n = [...String(text).replace(/\[[a-z ]+\]/gi, '').replace(/\s+/g, '')].length; if (n) out.push({ who, ms: Math.max(600, n / 14 * 1000) }); };
+  while ((m = re.exec(msg))) { push('prik', msg.slice(last, m.index)); push('jelly', m[1]); last = re.lastIndex; }
+  push('prik', msg.slice(last));
+  return out.filter((s, i) => !(i && out[i - 1].who === s.who && (out[i - 1].ms += s.ms)));
 }
