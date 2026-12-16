@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1417';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1417';
-import { makeTitle, createDictation, speak } from './free.js?v=c1417';
-import { presence, recent } from './schedule.js?v=c1417';
-import { createRing } from './ring.js?v=c1417';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1417';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1418';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1418';
+import { makeTitle, createDictation, speak } from './free.js?v=c1418';
+import { presence, recent } from './schedule.js?v=c1418';
+import { createRing } from './ring.js?v=c1418';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1418';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -406,4 +406,21 @@ if (new URLSearchParams(location.search).get('setup') === 'files') {
       out(name ? `${name}\n\n${body}` : 'ไม่พบไฟล์');
     } catch (e) { out('ผิดพลาด: ' + (e.message || e)); }
   };
+}
+
+// ตั้งจำนวนสายความสนิทเอง (ใช้ครั้งเดียวตอนกู้ค่า): เปิดด้วย ?setup=calls&prik=10 (ใส่ &jelly=ตัวเลข ได้ด้วย)
+if (new URLSearchParams(location.search).get('setup') === 'calls') {
+  const q = new URLSearchParams(location.search), done = [];
+  for (const [who, key] of [['prik', 'prik_calls'], ['jelly', 'prik_calls_jelly']]) {
+    const n = Number(q.get(who));
+    if (q.get(who) !== null && Number.isInteger(n) && n >= 0 && n <= 999) {
+      try { localStorage.setItem(key, String(n)); localStorage.setItem('prik_calls_epoch', '2026-12-16'); done.push(`${PEOPLE[who].name} ${n} สาย`); } catch {}
+    }
+  }
+  const note = document.createElement('div');
+  note.style.cssText = 'position:fixed;inset:8px 8px auto 8px;z-index:99;background:#000c;color:#fff;padding:12px;border-radius:12px;font:15px system-ui';
+  note.textContent = done.length ? `ตั้งจำนวนสายแล้ว: ${done.join(', ')}` : 'ไม่ได้ตั้งค่า (ใส่ ?setup=calls&prik=10)';
+  document.body.append(note);
+  drawGauge(picked);
+  setTimeout(() => { history.replaceState(null, '', location.pathname); }, 100);
 }
