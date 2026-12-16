@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1410';
-import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1410';
-import { makeTitle, createDictation, speak } from './free.js?v=c1410';
-import { presence, recent } from './schedule.js?v=c1410';
-import { createRing } from './ring.js?v=c1410';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1410';
+import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1411';
+import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1411';
+import { makeTitle, createDictation, speak } from './free.js?v=c1411';
+import { presence, recent } from './schedule.js?v=c1411';
+import { createRing } from './ring.js?v=c1411';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1411';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -17,7 +17,8 @@ synth?.getVoices(); // ให้เบราว์เซอร์เริ่ม
 const $ = id => document.getElementById(id);
 const status = $('status'), note = $('note'), pinBox = $('pin'), button = $('call');
 const videoButton = $('video'), leave = $('leave');
-const box = $('command'), more = $('more'), cancel = $('cancel');
+const box = $('command'), more = $('more'), cancel = $('cancel'), muteBtn = $('mute');
+let micMuted = false;
 const memo = $('memo'), memoText = $('memoText');
 const showMemory = () => { memoText.value = readMemory(); };
 
@@ -95,6 +96,8 @@ function ended(message) {
   box.hidden = more.hidden = cancel.hidden = true;
   button.disabled = false;
   document.body.dataset.view = 'voice';
+  delete document.body.dataset.from;
+  micMuted = false; muteBtn.hidden = true; muteBtn.textContent = '🎤 ปิดเสียง'; muteBtn.setAttribute('aria-pressed', 'false');
   look(picked);
   show('idle', 'พร้อมรับสาย');
   if (message) note.textContent = message;
@@ -185,8 +188,9 @@ async function start(view) {
   if (!getPin()) { note.textContent = 'ใส่ PIN ก่อนโทรครับ'; pinBox.focus(); return; }
   note.textContent = '';
   const fromPush = incomingFrom; incomingFrom = null;
-  show('connecting', 'กำลังโทร…');
-  if (!fromPush) ring.start('back'); // สายที่เธอโทรมาเองไม่ต้องมีเสียงรอสาย
+  show('connecting', fromPush ? 'กำลังต่อสาย…' : 'กำลังโทร…');
+  if (fromPush) { document.body.dataset.view = view; document.body.dataset.from = 'push'; } // รับสายแล้วขึ้นหน้าวิดีโอเลย
+  else ring.start('back'); // สายที่เธอโทรมาเองไม่ต้องมีเสียงรอสาย
   dialing = true;
   const mine = ++attempt;
   const now = presence(new Date(), picked);
@@ -259,6 +263,7 @@ async function start(view) {
     if (mine !== attempt || !session.isOpen()) { await session.endSession(); return; }
     call = session;
     dialing = false;
+    muteBtn.hidden = false;
     // จบสายแล้วบวกให้คนที่พูดนานกว่า เท่ากันหรือไม่มีใครพูดให้ตกเป็นของคนที่กดโทร
     const dialed = picked;
     finish = () => {
@@ -272,10 +277,11 @@ async function start(view) {
   }
   const began = Date.now();
   document.body.dataset.view = view; // รับสายแล้วค่อยขึ้นวิดีโอ
+  delete document.body.dataset.from;
   show(talking, 'กำลังคุย 0:00');
   timers.push(setInterval(() => {
     const ms = Date.now() - began;
-    status.textContent = `กำลังคุย ${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+    status.textContent = `กำลังคุย ${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}${micMuted ? ' · ปิดเสียงอยู่' : ''}`;
     if (ms >= MAX_CALL_MS) hangUp('ครบ 5 นาที วางสายอัตโนมัติ');
   }, 500));
 }
@@ -288,6 +294,18 @@ async function hangUp(message) {
 
 // ปิดแท็บกลางสายก็ยังนับ
 addEventListener('pagehide', () => { const settle = finish; finish = null; settle?.(); });
+
+// ปิดเสียงไมค์ชั่วคราว: น้องไม่ได้ยินพี่ กันเสียงแทรกตอนพี่คุยเรื่องอื่น บอกน้องให้รอเงียบๆ ไม่ทักและไม่วางสาย
+muteBtn.addEventListener('click', () => {
+  if (!call) return;
+  micMuted = !micMuted;
+  try {
+    call.setMicMuted(micMuted);
+    call.sendContextualUpdate(micMuted ? '[ระบบ] พี่กดปิดไมค์ชั่วคราว น้องจะไม่ได้ยินเสียงพี่ ไม่ต้องทัก ไม่ต้องถามว่ายังอยู่ไหม ไม่ต้องวางสาย รอเงียบๆ จนกว่าจะมีข้อความว่าเปิดไมค์แล้ว' : '[ระบบ] พี่เปิดไมค์แล้ว คุยต่อได้ตามปกติ');
+  } catch (err) { console.error(err); }
+  muteBtn.textContent = micMuted ? '🔇 เปิดเสียง' : '🎤 ปิดเสียง';
+  muteBtn.setAttribute('aria-pressed', String(micMuted));
+});
 
 pickButtons.forEach(b => b.addEventListener('click', () => pick(b.dataset.pick)));
 $('pick').hidden = !AI; // โหมดฟรีมีแต่พริก

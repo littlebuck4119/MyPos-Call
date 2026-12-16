@@ -79,3 +79,6 @@ body:not([data-state=idle]) #gauge{display:none}
 #answer{background:#1f9d55!important;animation:shake .6s ease-in-out infinite alternate}
 @keyframes shake{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
 @media (prefers-reduced-motion:reduce){#incoming .who,#answer{animation:none!important}}
+/* สายที่เธอโทรมาเอง: กดรับแล้วขึ้นหน้าวิดีโอทันที ไม่กระพริบกรอบรอสาย */
+[data-from=push][data-state=connecting] .call{animation:none;border-color:transparent}
+#mute[aria-pressed=true]{background:#c98a0b}
