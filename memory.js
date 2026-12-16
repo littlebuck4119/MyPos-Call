@@ -23,11 +23,23 @@ export function remember(note, date = new Date(), store = globalThis.localStorag
   return writeMemory(`${old}\n${day} ${text}`, store);
 }
 
-// นับสายที่คุยกัน ใช้ปรับความสนิท
-export function countCall(store = globalThis.localStorage) {
+// แยกความจำเป็นของร่วม / ของพริก / ของเยลลี่ บรรทัดส่วนตัวจะมีป้าย [พริก] หรือ [เยลลี่] ต่อจากวันที่
+export const TAGS = { prik: '[พริก]', jelly: '[เยลลี่]' };
+export function splitMemory(text) {
+  const out = { shared: [], prik: [], jelly: [] };
+  for (const line of String(text).split('\n').filter(Boolean)) {
+    const who = Object.keys(TAGS).find(k => line.replace(/^\d{4}-\d{2}-\d{2} /, '').startsWith(TAGS[k] + ' '));
+    out[who || 'shared'].push(line);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join('\n')]));
+}
+
+// นับสายที่คุยกัน ใช้ปรับความสนิท นับแยกตามคน (พริกใช้ตัวนับเดิม)
+export function countCall(store = globalThis.localStorage, who = 'prik') {
+  const key = who === 'jelly' ? 'prik_calls_jelly' : 'prik_calls';
   try {
-    const n = (Number(store.getItem('prik_calls')) || 0) + 1;
-    store.setItem('prik_calls', String(n));
+    const n = (Number(store.getItem(key)) || 0) + 1;
+    store.setItem(key, String(n));
     return n;
   } catch { return 1; }
 }
