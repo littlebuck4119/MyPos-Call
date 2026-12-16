@@ -26,6 +26,7 @@ const PEOPLE = {
 };
 let picked = 'prik'; // คนที่โทรหา
 // พริกมัดผมวันเว้นวัน นับวันตามกะทำงาน (ตัดวันตอนตีสี่ เวลาไทย) ทรงผมจะได้ไม่เปลี่ยนกลางกะ
+const JELLY_VOICE = '94SpWO3E5QCOpUNn5J05'; // เสียงเยลลี่ (ชมพู่) ใน ElevenLabs
 const TAIL = true; // คลิปพริกต้นฉบับมัดผมหางม้า
 document.body.dataset.hair = 'tail';
 const pickButtons = document.querySelectorAll('[data-pick]');
@@ -183,6 +184,7 @@ async function start(view) {
   const callId = newId();
   // คำทักอาจเริ่มพูดก่อน startSession คืนค่า จึงจำสถานะล่าสุดไว้ ไม่เขียนทับ
   let talking = 'listening';
+  let heard = false; // เคยได้รับเหตุการณ์เปลี่ยนเสียงจาก SDK แล้วหรือยัง
   try {
     const { Conversation } = await import(SDK);
     if (mine !== attempt) return;
@@ -195,9 +197,14 @@ async function start(view) {
         remember: ({ note: fact }) => { remember(fact); showMemory(); },
         show_person: ({ who }) => { if (mine === attempt) look(who); },
       },
-      // คำพูดของเยลลี่ถูกครอบด้วย <Jelly> จึงรู้ได้ว่าใครพูด แล้วเลื่อนกล้องไปหา
+      // สลับหน้าตามเสียงที่เริ่มเล่นจริง (ไม่ใช่ตามตัวหนังสือ ที่มาถึงก่อนเสียง)
+      onAgentSpeakerChange: voiceId => {
+        heard = true;
+        if (mine === attempt) look(voiceId === JELLY_VOICE ? 'jelly' : 'prik');
+      },
+      // สำรอง: ถ้า SDK ไม่ส่งเหตุการณ์เปลี่ยนเสียงเลย ให้ดูจากแท็ก <Jelly> ในข้อความเหมือนเดิม
       onMessage: ({ source, message }) => {
-        if (source !== 'ai' || mine !== attempt || !String(message).trim()) return;
+        if (heard || source !== 'ai' || mine !== attempt || !String(message).trim()) return;
         look(/<Jelly>/i.test(message) ? 'jelly' : 'prik');
       },
       onModeChange: ({ mode }) => {
