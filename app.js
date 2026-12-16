@@ -1,8 +1,8 @@
-import { AGENT_ID, SCRIPT_URL } from './config.js';
-import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js';
-import { makeTitle, createDictation, speak } from './free.js';
-import { presence, recent } from './schedule.js';
-import { readMemory, writeMemory, remember, countCall, splitMemory, TAGS } from './memory.js';
+import { AGENT_ID, SCRIPT_URL } from './config.js?v=b1216a';
+import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=b1216a';
+import { makeTitle, createDictation, speak } from './free.js?v=b1216a';
+import { presence, recent } from './schedule.js?v=b1216a';
+import { readMemory, writeMemory, remember, countCall, splitMemory, TAGS } from './memory.js?v=b1216a';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต

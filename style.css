@@ -32,7 +32,7 @@ body:not([data-view=video]) footer{background:none}
 #pick button{font-size:15px;padding:9px 18px;background:none;opacity:.7}
 #pick button[aria-pressed=true]{background:#4b5566;opacity:1}
 body:not([data-state=idle]) #pick{display:none}
-header,footer{position:relative;text-shadow:0 1px 4px #000}
+header,footer{position:relative;z-index:5;text-shadow:0 1px 4px #000}
 header{background:linear-gradient(#000a,#0000)}
 footer{background:linear-gradient(#0000,#000c 45%)}
 [data-state=connecting] .call{animation:ring 1s ease-in-out infinite alternate}
@@ -56,3 +56,4 @@ button:disabled{opacity:.6}
 #memo{width:100%;text-align:center;font-size:14px}
 #memo summary{cursor:pointer;opacity:.75}
 body:not([data-state=idle]) #memo{display:none}
+#ver{opacity:.35;font-size:11px;margin-top:6px}
