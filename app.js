@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1420';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1420';
-import { makeTitle, createDictation, speak } from './free.js?v=c1420';
-import { presence, recent } from './schedule.js?v=c1420';
-import { createRing } from './ring.js?v=c1420';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1420';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1421';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1421';
+import { makeTitle, createDictation, speak } from './free.js?v=c1421';
+import { presence, recent } from './schedule.js?v=c1421';
+import { createRing } from './ring.js?v=c1421';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1421';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
