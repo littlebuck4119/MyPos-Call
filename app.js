@@ -1,8 +1,9 @@
-import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1404';
-import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1404';
-import { makeTitle, createDictation, speak } from './free.js?v=c1404';
-import { presence, recent } from './schedule.js?v=c1404';
-import { readMemory, writeMemory, remember, countCall, peekCalls, splitMemory, TAGS } from './memory.js?v=c1404';
+import { AGENT_ID, SCRIPT_URL } from './config.js?v=c1405';
+import { saveOrder, requestIdFor, messageFor, checkPin } from './order.js?v=c1405';
+import { makeTitle, createDictation, speak } from './free.js?v=c1405';
+import { presence, recent } from './schedule.js?v=c1405';
+import { createRing } from './ring.js?v=c1405';
+import { readMemory, writeMemory, remember, countCall, peekCalls, splitMemory, TAGS } from './memory.js?v=c1405';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -48,11 +49,13 @@ const askPin = () => { pinBox.hidden = !!getPin(); };
 let call = null, timers = [], dialing = false, attempt = 0;
 // ปิดบัญชีเวลาพูดของสายที่กำลังคุย (ตั้งตอนรับสาย เรียกครั้งเดียวตอนจบสาย)
 let finish = null;
+const ring = createRing(); // เสียงรอสาย หยุดเองเมื่อสถานะไม่ใช่กำลังโทร
 // สถานะของโหมดฟรี: dictation ระหว่างฟัง, draftId เมื่อมีใบงานค้างบนจอ
 let dictation = null, draftId = '';
 
 
 function show(state, text) {
+  if (state !== 'connecting') ring.stop();
   document.body.dataset.state = state;
   status.textContent = text;
   videoButton.hidden = state !== 'idle';
@@ -167,6 +170,7 @@ async function start(view) {
   if (!getPin()) { note.textContent = 'ใส่ PIN ก่อนโทรครับ'; pinBox.focus(); return; }
   note.textContent = '';
   show('connecting', 'กำลังโทร…');
+  ring.start('back');
   dialing = true;
   const mine = ++attempt;
   const now = presence(new Date(), picked);
