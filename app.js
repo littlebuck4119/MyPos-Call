@@ -1,9 +1,9 @@
-import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1425';
-import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1425';
-import { makeTitle, createDictation, speak } from './free.js?v=c1425';
-import { presence, recent } from './schedule.js?v=c1425';
-import { createRing } from './ring.js?v=c1425';
-import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1425';
+import { AGENT_ID, SCRIPT_URL, FILES_URL } from './config.js?v=c1426';
+import { saveOrder, requestIdFor, messageFor, checkPin, post } from './order.js?v=c1426';
+import { makeTitle, createDictation, speak } from './free.js?v=c1426';
+import { presence, recent } from './schedule.js?v=c1426';
+import { createRing } from './ring.js?v=c1426';
+import { readMemory, writeMemory, remember, countCall, peekCalls, readReported, addReported, splitMemory, TAGS } from './memory.js?v=c1426';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.40.1/+esm';
 const MAX_CALL_MS = 5 * 60 * 1000; // คุมเครดิต
@@ -311,6 +311,7 @@ async function start(view) {
     });
     if (mine !== attempt || !session.isOpen()) { await session.endSession(); return; }
     call = session;
+    boostAudio(session);
     dialing = false;
     muteBtn.hidden = false;
     typeBtn.hidden = false;
@@ -469,4 +470,21 @@ export function segments(msg) {
   while ((m = re.exec(msg))) { push('prik', msg.slice(last, m.index)); push('jelly', m[1]); last = re.lastIndex; }
   push('prik', msg.slice(last));
   return out.filter((s, i) => !(i && out[i - 1].who === s.who && (out[i - 1].ms += s.ms)));
+}
+
+// เสียงไมค์ของพี่เติ้ลค่อย ระบบเลยฟังไม่ทันและเดาคำ: ขยายเสียงไมค์ก่อนส่ง และขยายเสียงพูดเกินเพดาน 1.0 ของ SDK
+// shortcut: เข้าไปต่อโหนดใน SDK 1.40.1 (ใช้ได้เฉพาะ websocket) ถ้าอัปเดต SDK ต้องเช็กชื่อ input.mediaStreamSource / output.setVolume ใหม่
+const MIC_GAIN = 2, VOICE_GAIN = 1.6;
+function boostAudio(session) {
+  try {
+    const inp = session.input;
+    if (inp?.context && inp.mediaStreamSource && inp.analyser) {
+      const g = inp.context.createGain();
+      g.gain.value = MIC_GAIN;
+      inp.mediaStreamSource.disconnect();
+      inp.mediaStreamSource.connect(g);
+      g.connect(inp.analyser);
+    }
+    session.output?.setVolume?.(VOICE_GAIN); // ข้าม clamp ของ session.setVolume
+  } catch (e) { console.warn('boostAudio', e); }
 }
